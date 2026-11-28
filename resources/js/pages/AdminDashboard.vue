@@ -32,11 +32,11 @@ const items = computed(() => rows.value?.data ?? []);
 const metricCards = computed(() => [
     { label: 'Total users', value: stats.value.users, icon: 'ti-users', tone: 'bg-blue-50 text-blue-800' },
     { label: 'Job seekers', value: stats.value.job_seekers, icon: 'ti-user-search', tone: 'bg-indigo-50 text-indigo-800' },
-    { label: 'Employers', value: stats.value.employers, icon: 'ti-building', tone: 'bg-violet-50 text-violet-800' },
+    { label: 'Employers', value: stats.value.employers, icon: 'ti-building', tone: 'bg-blue-50 text-blue-800' },
     { label: 'Active jobs', value: stats.value.active_jobs, icon: 'ti-briefcase', tone: 'bg-emerald-50 text-emerald-800' },
     { label: 'Pending listings', value: stats.value.pending_jobs, icon: 'ti-hourglass', tone: 'bg-amber-50 text-amber-800' },
     { label: 'Applications', value: stats.value.applications, icon: 'ti-file-text', tone: 'bg-sky-50 text-sky-800' },
-    { label: 'Verification reviews', value: stats.value.pending_verifications, icon: 'ti-rosette-discount-check', tone: 'bg-purple-50 text-purple-800' },
+    { label: 'Verification reviews', value: stats.value.pending_verifications, icon: 'ti-rosette-discount-check', tone: 'bg-blue-50 text-blue-800' },
     { label: 'Open reports', value: stats.value.open_reports, icon: 'ti-flag', tone: 'bg-rose-50 text-rose-800' },
 ]);
 

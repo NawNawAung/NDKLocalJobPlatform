@@ -118,12 +118,12 @@ onMounted(async () => {
 </script>
 
 <template>
-      <div class="bg-white min-h-screen">
-        <div class="bg-gradient-to-br from-blue-50 via-white to-slate-100 px-5 py-16 sm:px-8 sm:py-20">
+      <div class="min-h-screen bg-white">
+        <div class="border-b border-slate-200 bg-slate-50 px-5 py-12 sm:px-8 sm:py-16">
           <div class="mx-auto max-w-5xl text-center">
             <div class="mb-3 text-4xl font-extrabold tracking-tight text-[var(--brand-ink)] leading-tight sm:text-5xl">{{ isEmployer ? $t('Explore Myanmar’s Job Market') : $t('Find Your Next Opportunity in Myanmar') }}</div>
             <div class="mx-auto mb-8 max-w-2xl text-base leading-6 text-slate-600">{{ isEmployer ? $t('Review public listings from other employers to understand current roles, locations, and compensation.') : $t('Search open roles by title, location, experience, work arrangement, and salary.') }}</div>
-            <form class="rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-lg shadow-blue-900/5 sm:p-6" @submit.prevent="submitSearch">
+            <form class="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm sm:p-6" @submit.prevent="submitSearch">
               <div class="grid gap-4 md:grid-cols-[1.25fr_1fr_1fr_auto]">
                 <label class="block">
                   <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{{ $t('Job title or keyword') }}</span>
@@ -195,15 +195,15 @@ onMounted(async () => {
                 </div>
               </div>
             </form>
-            <div class="flex flex-wrap gap-2 justify-center items-center mt-5 max-sm:gap-1.5">
+            <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
               <span class="text-sm font-medium text-slate-500">Popular Searches:</span>
-              <button type="button" class="px-3 py-1.5 text-sm text-gray-700 bg-white rounded-3xl border border-gray-300 border-solid cursor-pointer" @click="usePopularSearch('Yangon')">Yangon</button>
-              <button type="button" class="px-3 py-1.5 text-sm text-gray-700 bg-white rounded-3xl border border-gray-300 border-solid cursor-pointer" @click="usePopularSearch('Mandalay')">Mandalay</button>
-              <button type="button" class="px-3 py-1.5 text-sm text-gray-700 bg-white rounded-3xl border border-gray-300 border-solid cursor-pointer" @click="usePopularSearch('KBZ Group')">KBZ Group</button>
-              <button type="button" class="px-3 py-1.5 text-sm text-gray-700 bg-white rounded-3xl border border-gray-300 border-solid cursor-pointer" @click="usePopularSearch('Wave Money')">Wave Money</button>
-              <button type="button" class="px-3 py-1.5 text-sm text-gray-700 bg-white rounded-3xl border border-gray-300 border-solid cursor-pointer" @click="usePopularSearch('Developer')">Developer</button>
-              <button type="button" class="px-3 py-1.5 text-sm text-gray-700 bg-white rounded-3xl border border-gray-300 border-solid cursor-pointer" @click="usePopularSearch('Sales')">Sales</button>
-              <button type="button" class="px-3 py-1.5 text-sm text-gray-700 bg-white rounded-3xl border border-gray-300 border-solid cursor-pointer" @click="usePopularSearch('Banking')">Banking</button>
+              <button type="button" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:border-blue-300 hover:bg-blue-50" @click="usePopularSearch('Yangon')">Yangon</button>
+              <button type="button" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:border-blue-300 hover:bg-blue-50" @click="usePopularSearch('Mandalay')">Mandalay</button>
+              <button type="button" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:border-blue-300 hover:bg-blue-50" @click="usePopularSearch('KBZ Group')">KBZ Group</button>
+              <button type="button" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:border-blue-300 hover:bg-blue-50" @click="usePopularSearch('Wave Money')">Wave Money</button>
+              <button type="button" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:border-blue-300 hover:bg-blue-50" @click="usePopularSearch('Developer')">Developer</button>
+              <button type="button" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:border-blue-300 hover:bg-blue-50" @click="usePopularSearch('Sales')">Sales</button>
+              <button type="button" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:border-blue-300 hover:bg-blue-50" @click="usePopularSearch('Banking')">Banking</button>
             </div>
           </div>
         </div>
@@ -211,7 +211,7 @@ onMounted(async () => {
         <section v-if="sponsoredCompanies.length" class="bg-blue-50/70 px-5 py-10 sm:px-8 sm:py-12 lg:px-12 xl:px-20" aria-labelledby="sponsored-companies-heading">
           <div class="mb-5 flex flex-wrap items-end justify-between gap-3"><div><span class="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-bold uppercase text-blue-900"><i class="ti ti-ad" aria-hidden="true"/>{{ $t('Sponsored') }}</span><h2 id="sponsored-companies-heading" class="mt-2 text-2xl font-bold text-[var(--brand-ink)]">{{ $t('Sponsored companies') }}</h2></div><p class="text-xs text-slate-500">{{ $t('Advertisement') }}</p></div>
           <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <a v-for="item in sponsoredCompanies" :key="item.campaign_id" :href="`/companies/${item.company.id}`" class="group flex min-w-0 items-start gap-3 rounded-xl border border-blue-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-50 text-2xl text-blue-800"><i class="ti ti-building" aria-hidden="true"/></span><span class="min-w-0 flex-1"><span class="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900 group-hover:text-blue-800"><span class="break-words">{{ item.company.name }}</span><span class="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold uppercase text-blue-900">{{ $t('Sponsored') }}</span></span><span class="mt-1 block text-sm text-slate-600">{{ item.company.open_jobs_count }} {{ $t('open jobs') }}</span><span v-if="item.company.location" class="mt-1 block truncate text-xs text-slate-500">{{ item.company.location }}</span></span></a>
+            <a v-for="item in sponsoredCompanies" :key="item.campaign_id" :href="`/companies/${item.company.id}`" class="group flex min-w-0 items-start gap-3 rounded-xl border border-blue-200 bg-white p-5 shadow-sm transition-colors hover:border-blue-300 hover:bg-blue-50/30"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-50 text-2xl text-blue-800"><i class="ti ti-building" aria-hidden="true"/></span><span class="min-w-0 flex-1"><span class="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900 group-hover:text-blue-800"><span class="break-words">{{ item.company.name }}</span><span class="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold uppercase text-blue-900">{{ $t('Sponsored') }}</span></span><span class="mt-1 inline-flex items-center gap-1.5 text-sm text-slate-600"><i class="ti ti-briefcase text-slate-400" aria-hidden="true"/>{{ item.company.open_jobs_count }} {{ $t('open jobs') }}</span><span v-if="item.company.location" class="mt-1 flex items-center gap-1.5 truncate text-xs text-slate-500"><i class="ti ti-map-pin shrink-0" aria-hidden="true"/>{{ item.company.location }}</span></span></a>
           </div>
         </section>
         <section class="px-5 py-12 sm:px-8 sm:py-14 lg:px-12 xl:px-20" aria-labelledby="top-companies-heading">
@@ -222,47 +222,43 @@ onMounted(async () => {
           <p v-if="companiesError" class="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">{{ $t(companiesError) }}</p>
           <div v-else-if="companiesLoading" class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600" role="status">{{ $t('Loading companies…') }}</div>
           <div v-else-if="companies.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <a v-for="company in companies" :key="company.id" :href="`/companies/${company.id}`" class="group flex min-w-0 items-start gap-3 rounded-xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
+            <a v-for="company in companies" :key="company.id" :href="`/companies/${company.id}`" class="group flex min-w-0 items-start gap-3 rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-blue-300 hover:bg-blue-50/30">
               <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-50 text-2xl text-blue-800"><i class="ti ti-building" aria-hidden="true" /></span>
-              <span class="min-w-0 flex-1"><span class="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900 group-hover:text-blue-800"><span class="break-words">{{ company.name }}</span><i v-if="company.is_verified" class="ti ti-circle-check text-emerald-700" :aria-label="$t('Verified employer')" /></span><span class="mt-1 block text-sm text-slate-500">{{ company.open_jobs_count }} {{ $t('open jobs') }}</span><span v-if="company.location" class="mt-1 block truncate text-xs text-slate-500">{{ company.location }}</span></span>
+              <span class="min-w-0 flex-1"><span class="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900 group-hover:text-blue-800"><span class="break-words">{{ company.name }}</span><i v-if="company.is_verified" class="ti ti-circle-check text-emerald-700" :aria-label="$t('Verified employer')" /></span><span class="mt-1 inline-flex items-center gap-1.5 text-sm text-slate-500"><i class="ti ti-briefcase text-slate-400" aria-hidden="true"/>{{ company.open_jobs_count }} {{ $t('open jobs') }}</span><span v-if="company.location" class="mt-1 flex items-center gap-1.5 truncate text-xs text-slate-500"><i class="ti ti-map-pin shrink-0" aria-hidden="true"/>{{ company.location }}</span></span>
             </a>
           </div>
           <div v-else class="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">{{ $t('No companies found') }} <a href="/companies" class="font-semibold text-blue-800 hover:underline">{{ $t('Browse companies') }}</a></div>
         </section>
-        <div class="px-20 pb-16 max-sm:px-4 max-sm:pb-10">
-          <div class="mb-6 text-2xl font-bold leading-8 text-gray-900">Popular Job Categories</div>
+        <section class="px-5 pb-12 sm:px-8 sm:pb-14 lg:px-12 xl:px-20" aria-labelledby="popular-categories-heading">
+          <h2 id="popular-categories-heading" class="mb-6 text-2xl font-bold leading-8 text-gray-900">{{ $t('Popular job categories') }}</h2>
           <div class="grid grid-cols-4 gap-5 max-md:grid-cols-2 max-sm:grid-cols-1">
-            <button type="button" class="flex flex-col gap-3 p-6 rounded-xl text-left cursor-pointer bg-slate-400" @click="searchByCategory('Technology')">
+            <button type="button" class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 text-left transition-colors hover:border-blue-300 hover:bg-blue-50/30" @click="searchByCategory('Technology')">
               <div class="flex justify-center items-center w-10 h-10 rounded-lg bg-blue-100">
                 <img :src="'/images/categories/technology.svg'" alt="" class="h-6 w-6 object-contain" />
               </div>
-              <div class="text-base font-bold leading-6 text-white">Technology</div>
-              <div class="text-sm leading-5 text-white text-opacity-80">340+ Jobs</div>
+              <div class="text-base font-bold leading-6 text-slate-900">{{ $t('Technology') }}</div>
             </button>
-            <button type="button" class="flex flex-col gap-3 p-6 rounded-xl text-left cursor-pointer bg-slate-400" @click="searchByCategory('Finance')">
+            <button type="button" class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 text-left transition-colors hover:border-blue-300 hover:bg-blue-50/30" @click="searchByCategory('Finance')">
               <div class="flex justify-center items-center w-10 h-10 rounded-lg bg-blue-100">
                 <img :src="'/images/categories/finance.svg'" alt="" class="h-6 w-6 object-contain" />
               </div>
-              <div class="text-base font-bold leading-6 text-white">Finance &amp; Banking</div>
-              <div class="text-sm leading-5 text-white text-opacity-80">210+ Jobs</div>
+              <div class="text-base font-bold leading-6 text-slate-900">{{ $t('Finance & Banking') }}</div>
             </button>
-            <button type="button" class="flex flex-col gap-3 p-6 rounded-xl text-left cursor-pointer bg-slate-400" @click="searchByCategory('Engineering')">
+            <button type="button" class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 text-left transition-colors hover:border-blue-300 hover:bg-blue-50/30" @click="searchByCategory('Engineering')">
               <div class="flex justify-center items-center w-10 h-10 rounded-lg bg-blue-100">
                 <img :src="'/images/categories/engineering.svg'" alt="" class="h-6 w-6 object-contain" />
               </div>
-              <div class="text-base font-bold leading-6 text-white">Engineering</div>
-              <div class="text-sm leading-5 text-white text-opacity-80">180+ Jobs</div>
+              <div class="text-base font-bold leading-6 text-slate-900">{{ $t('Engineering') }}</div>
             </button>
-            <button type="button" class="flex flex-col gap-3 p-6 rounded-xl text-left cursor-pointer bg-slate-400" @click="searchByCategory('Administration')">
+            <button type="button" class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 text-left transition-colors hover:border-blue-300 hover:bg-blue-50/30" @click="searchByCategory('Administration')">
               <div class="flex justify-center items-center w-10 h-10 rounded-lg bg-blue-100">
                 <img :src="'/images/categories/administration.svg'" alt="" class="h-6 w-6 object-contain" />
               </div>
-              <div class="text-base font-bold leading-6 text-white">Administration</div>
-              <div class="text-sm leading-5 text-white text-opacity-80">150+ Jobs</div>
+              <div class="text-base font-bold leading-6 text-slate-900">{{ $t('Administration') }}</div>
             </button>
           </div>
-        </div>
-        <div class="px-20 pb-16 max-sm:px-4 max-sm:pb-10">
+        </section>
+        <section class="px-5 pb-12 sm:px-8 sm:pb-14 lg:px-12 xl:px-20">
           <div class="flex justify-between items-center mb-6">
             <div class="text-2xl font-bold leading-8 text-gray-900">{{ $t('Featured Jobs') }}</div>
             <a href="#search" class="flex gap-1.5 items-center">
@@ -277,12 +273,12 @@ onMounted(async () => {
               <div class="grid h-14 w-14 shrink-0 place-items-center rounded-lg bg-blue-50 text-lg font-bold text-blue-900">{{ job.company?.slice(0, 2)?.toUpperCase() || 'CO' }}</div>
               <div class="min-w-0 flex-1">
                 <div class="mb-1 flex flex-wrap items-center gap-2.5"><span class="text-base font-semibold leading-6 text-slate-900">{{ job.title }}</span><span class="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-900"><i class="ti ti-star-filled" aria-hidden="true"/>{{ $t('Featured') }}</span><span class="rounded bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-800">{{ formatLabel(job.employment_type) }}</span><span v-if="!isEmployer && job.application_status" class="rounded px-2 py-0.5 text-xs font-semibold" :class="applicationStatusClass(job.application_status)">Application: {{ applicationStatusLabel(job.application_status) }}</span></div>
-              <div class="flex flex-wrap items-center gap-2 text-sm"><a :href="`/companies/${job.company_id}`" class="font-medium text-blue-800 hover:underline">{{ job.company }}</a><span class="text-slate-400">·</span><span class="text-slate-600">{{ job.location }}</span><span class="text-slate-400">·</span><span class="text-slate-600">{{ formatSalary(job) }}</span></div>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm"><a :href="`/companies/${job.company_id}`" class="inline-flex items-center gap-1.5 font-medium text-blue-800 hover:underline"><i class="ti ti-building" aria-hidden="true"/>{{ job.company }}</a><span class="inline-flex items-center gap-1.5 text-slate-600"><i class="ti ti-map-pin text-slate-400" aria-hidden="true"/>{{ job.location }}</span><span class="inline-flex items-center gap-1.5 text-slate-600"><i class="ti ti-cash text-emerald-700" aria-hidden="true"/>{{ formatSalary(job) }}</span></div>
               </div>
-              <div class="flex shrink-0 items-center gap-3"><span class="text-xs text-slate-500">{{ postedLabel(job.posted_at) }}</span><a :href="`/#details?job=${job.id}`" class="rounded-lg bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--brand-primary-hover)]">{{ isEmployer ? 'View job details' : job.application_status ? 'View application' : 'View and apply' }}</a></div>
+              <div class="flex shrink-0 items-center gap-3"><span class="inline-flex items-center gap-1 text-xs text-slate-500"><i class="ti ti-clock" aria-hidden="true"/>{{ postedLabel(job.posted_at) }}</span><a :href="`/#details?job=${job.id}`" class="rounded-lg bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--brand-primary-hover)]">{{ isEmployer ? 'View job details' : job.application_status ? 'View application' : 'View and apply' }}</a></div>
             </article>
           </div>
           <div v-else class="rounded-xl border border-dashed border-slate-300 p-8 text-center"><p class="text-sm text-slate-600">{{ $t('There are no featured jobs right now.') }}</p><a href="/jobs" class="mt-3 inline-flex font-semibold text-[var(--brand-primary)] hover:underline">{{ $t('Browse all jobs') }}</a></div>
-        </div>
+        </section>
       </div>
 </template>

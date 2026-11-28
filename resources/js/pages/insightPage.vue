@@ -70,7 +70,7 @@ onUnmounted(() => {
 <template>
     <main class="min-h-[70vh] bg-slate-50 px-4 py-8 sm:px-8 sm:py-12">
         <div class="mx-auto max-w-6xl space-y-5">
-            <header class="rounded-2xl bg-gradient-to-br from-blue-50 via-white to-slate-100 px-5 py-7 sm:px-8">
+            <header class="rounded-xl border border-slate-200 bg-white px-5 py-7 shadow-sm sm:px-8">
                 <p class="text-xs font-bold uppercase tracking-[0.12em] text-[var(--brand-primary)]">{{ $t('Live platform data') }}</p>
                 <div class="mt-2 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                     <div>
@@ -81,7 +81,7 @@ onUnmounted(() => {
                 </div>
             </header>
 
-            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="salary-explorer-title">
+            <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="salary-explorer-title">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div><h2 id="salary-explorer-title" class="text-xl font-bold text-[var(--brand-ink)]">{{ $t('Salary overview') }}</h2><p class="mt-1 text-sm text-slate-500">{{ $t('Filter by role, experience, location, or category.') }}</p></div>
                     <button type="button" class="rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50" @click="resetSalaryFilters">{{ $t('Reset filters') }}</button>

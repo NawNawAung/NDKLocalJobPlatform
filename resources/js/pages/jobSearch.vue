@@ -165,7 +165,7 @@ onMounted(async () => {
                         </label>
                         <label class="block">
                             <span class="mb-1.5 block text-sm font-medium text-slate-700">{{ $t('Region or state') }}</span>
-                            <select v-model="filters.region_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5" @change="filters.township_id = ''">
+                            <select v-model="filters.region_id" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100" @change="filters.township_id = ''">
                                 <option value="">{{ $t('All Myanmar') }}</option>
                                 <option v-for="region in regions" :key="region.id" :value="String(region.id)">{{ region.name }} {{ $t(region.type === 'state' ? 'State' : region.type === 'union_territory' ? 'Union Territory' : 'Region') }}</option>
                             </select>
@@ -237,17 +237,19 @@ onMounted(async () => {
                                     <p v-if="job.company_rating" class="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><i class="ti ti-star-filled" aria-hidden="true"/>{{ Number(job.company_rating).toFixed(1) }} <span class="font-normal text-slate-500">({{ job.company_review_count }} {{ $t('reviews') }})</span></p>
                                     <h2 class="mt-1 text-lg font-bold text-[var(--brand-ink)]">{{ job.title }}</h2>
                                     <span v-if="job.is_featured" class="mt-2 inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-bold text-blue-900"><i class="ti ti-star-filled" aria-hidden="true"/>{{ $t('Featured') }}</span>
-                                    <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
-                                        <span>{{ job.location }}</span><span aria-hidden="true">·</span><span>{{ formatLabel(job.employment_type) }}</span><span v-if="job.work_mode" aria-hidden="true">·</span><span v-if="job.work_mode">{{ formatLabel(job.work_mode) }}</span>
+                                    <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-slate-600">
+                                        <span class="inline-flex items-center gap-1.5"><i class="ti ti-map-pin text-slate-400" aria-hidden="true" />{{ job.location }}</span>
+                                        <span class="inline-flex items-center gap-1.5"><i class="ti ti-briefcase text-slate-400" aria-hidden="true" />{{ formatLabel(job.employment_type) }}</span>
+                                        <span v-if="job.work_mode" class="inline-flex items-center gap-1.5"><i class="ti ti-building-community text-slate-400" aria-hidden="true" />{{ formatLabel(job.work_mode) }}</span>
                                     </p>
                                 </div>
-                                <p class="shrink-0 text-sm font-semibold text-slate-800">{{ formatSalary(job) }}</p>
+                                <p class="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-slate-800"><i class="ti ti-cash text-emerald-700" aria-hidden="true" />{{ formatSalary(job) }}</p>
                             </div>
                             <div class="mt-4 flex flex-wrap items-center gap-2">
-                                <span v-if="job.category" class="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-800">{{ job.category }}</span>
-                                <span v-if="job.experience_level" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{{ $t(formatLabel(job.experience_level)) }} {{ $t('experience') }}</span>
+                                <span v-if="job.category" class="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-800"><i class="ti ti-category-2" aria-hidden="true" />{{ job.category }}</span>
+                                <span v-if="job.experience_level" class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"><i class="ti ti-chart-bar" aria-hidden="true" />{{ $t(formatLabel(job.experience_level)) }} {{ $t('experience') }}</span>
                                 <span v-if="!isEmployer && job.application_status" class="rounded-full px-2.5 py-1 text-xs font-semibold" :class="applicationStatusClass(job.application_status)">{{ $t('Application:') }} {{ $t(applicationStatusLabel(job.application_status)) }}</span>
-                                <span class="ml-auto text-xs text-slate-500">{{ postedLabel(job.posted_at) }}</span>
+                                <span class="ml-auto inline-flex items-center gap-1 text-xs text-slate-500"><i class="ti ti-clock" aria-hidden="true" />{{ postedLabel(job.posted_at) }}</span>
                                 <button type="button" class="rounded-lg bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--brand-primary-hover)]" @click="openJob(job)">{{ isEmployer ? $t('View job details') : job.application_status ? $t('View application') : $t('View and apply') }}</button>
                             </div>
                         </article>

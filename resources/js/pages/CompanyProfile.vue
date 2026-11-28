@@ -62,7 +62,7 @@ onMounted(() => loadProfile());
                             </div>
                             <p class="mt-2 flex items-start gap-2 text-sm text-slate-600"><i class="ti ti-map-pin mt-0.5 shrink-0" aria-hidden="true" /><span>{{ company.location || $t('Location not provided') }}</span></p>
                             <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-                                <span class="font-semibold text-slate-800">{{ company.open_jobs_count }} {{ $t('open jobs') }}</span>
+                                <span class="inline-flex items-center gap-1.5 font-semibold text-slate-800"><i class="ti ti-briefcase text-slate-500" aria-hidden="true"/>{{ company.open_jobs_count }} {{ $t('open jobs') }}</span>
                                 <span v-if="company.average_rating !== null" class="inline-flex items-center gap-1 font-semibold text-amber-700"><i class="ti ti-star-filled" aria-hidden="true" />{{ Number(company.average_rating).toFixed(1) }} <span class="font-normal text-slate-500">({{ company.review_count }} {{ $t('reviews') }})</span></span>
                                 <span v-else class="text-slate-500">{{ $t('No reviews yet') }}</span>
                             </div>
@@ -87,7 +87,7 @@ onMounted(() => loadProfile());
                             <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                                 <div class="min-w-0">
                                     <div class="flex flex-wrap items-center gap-2"><h3 class="text-base font-bold text-slate-900">{{ job.title }}</h3><span v-if="job.is_featured" class="rounded-full bg-blue-100 px-2 py-1 text-xs font-bold text-blue-900"><i class="ti ti-star-filled" aria-hidden="true" /> {{ $t('Featured') }}</span></div>
-                                    <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-600"><span>{{ job.category }}</span><span>{{ job.location }}</span><span>{{ $t(formatLabel(job.employment_type)) }}</span><span v-if="job.experience_level">{{ $t(formatLabel(job.experience_level)) }}</span><span>{{ formatSalary(job) }}</span></div>
+                                    <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-sm text-slate-600"><span class="inline-flex items-center gap-1.5"><i class="ti ti-category-2 text-slate-400" aria-hidden="true"/>{{ job.category }}</span><span class="inline-flex items-center gap-1.5"><i class="ti ti-map-pin text-slate-400" aria-hidden="true"/>{{ job.location }}</span><span class="inline-flex items-center gap-1.5"><i class="ti ti-briefcase text-slate-400" aria-hidden="true"/>{{ $t(formatLabel(job.employment_type)) }}</span><span v-if="job.experience_level" class="inline-flex items-center gap-1.5"><i class="ti ti-chart-bar text-slate-400" aria-hidden="true"/>{{ $t(formatLabel(job.experience_level)) }}</span><span class="inline-flex items-center gap-1.5"><i class="ti ti-cash text-emerald-700" aria-hidden="true"/>{{ formatSalary(job) }}</span></div>
                                 </div>
                                 <a :href="`/#details?job=${job.id}`" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--brand-primary-hover)]">{{ $t('View job') }}<i class="ti ti-arrow-right" aria-hidden="true" /></a>
                             </div>

@@ -160,7 +160,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHashChange));
                                     <div class="min-w-0">
                                         <p class="font-bold text-slate-950">{{ candidate.name }}</p>
                                         <p class="mt-1 text-sm font-medium text-blue-800">{{ candidate.title || 'Professional title not provided' }}</p>
-                                        <p class="mt-1 text-xs text-slate-500">{{ candidate.location || 'Location not provided' }}<span v-if="candidate.experience !== null"> · {{ candidate.experience }} years’ experience</span><span v-if="candidate.employment_type"> · {{ formatLabel(candidate.employment_type) }}</span></p>
+                                        <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500"><span class="inline-flex items-center gap-1"><i class="ti ti-map-pin" aria-hidden="true"/>{{ candidate.location || 'Location not provided' }}</span><span v-if="candidate.experience !== null" class="inline-flex items-center gap-1"><i class="ti ti-briefcase" aria-hidden="true"/>{{ candidate.experience }} years’ experience</span><span v-if="candidate.employment_type" class="inline-flex items-center gap-1"><i class="ti ti-clock" aria-hidden="true"/>{{ formatLabel(candidate.employment_type) }}</span></p>
                                         <p v-if="candidate.email" class="mt-2 break-all text-sm text-slate-700"><a :href="`mailto:${candidate.email}`" class="font-medium text-blue-800 hover:underline">{{ candidate.email }}</a></p>
                                         <div v-if="candidate.portfolio_url || Object.values(candidate.social_links ?? {}).some(Boolean)" class="mt-2 flex flex-wrap gap-3 text-sm">
                                             <a v-if="candidate.portfolio_url" :href="candidate.portfolio_url" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-800 hover:underline">Portfolio</a>
@@ -170,7 +170,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHashChange));
                                     <button v-if="candidate.cv_url" type="button" :disabled="cvDownloading === candidate.id" class="shrink-0 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50" @click="downloadCv(candidate)">{{ cvDownloading === candidate.id ? 'Preparing…' : 'Download CV' }}</button>
                                 </div>
                                 <p v-if="candidate.bio" class="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">{{ candidate.bio }}</p>
-                                <div v-if="candidate.skills?.length" class="mt-3 flex flex-wrap gap-1.5"><span v-for="skill in candidate.skills" :key="skill" class="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-900">{{ skill }}</span></div>
+                                <div v-if="candidate.skills?.length" class="mt-3 flex flex-wrap gap-1.5"><span v-for="skill in candidate.skills" :key="skill" class="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-900"><i class="ti ti-tools" aria-hidden="true"/>{{ skill }}</span></div>
                             </article>
                         </div>
                         <nav v-if="pagination.last_page > 1" class="mt-5 flex items-center justify-between gap-3" aria-label="Candidate result pages">

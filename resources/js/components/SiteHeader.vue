@@ -110,7 +110,7 @@ function isActive(link) {
 </script>
 
 <template>
-    <header class="site-header sticky top-0 z-50 border-b bg-white/95 backdrop-blur">
+    <header class="site-header sticky top-0 z-50 border-b bg-white">
         <nav class="mx-auto flex min-h-16 max-w-[1440px] items-center justify-between gap-6 px-5 sm:px-8" :aria-label="$t('Main navigation')">
             <a href="/" class="flex h-16 shrink-0 items-center" aria-label="NDK Job Platform home">
                 <img :src="'/images/brand/NDKJobPlatformLogo-auth.jpeg'" alt="NDK Job Platform" class="h-16 w-16 object-contain" />

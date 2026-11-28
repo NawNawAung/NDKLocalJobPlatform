@@ -64,7 +64,7 @@ onMounted(() => loadCompanies(Number(new URLSearchParams(window.location.search)
             <div v-if="loading" class="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-600" role="status">{{ $t('Loading companies…') }}</div>
             <div v-else-if="error" class="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900" role="alert">{{ $t(error) }} <button type="button" class="ml-2 font-semibold underline" @click="loadCompanies(page)">{{ $t('Try again') }}</button></div>
             <div v-else-if="companies.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                <article v-for="company in companies" :key="company.id" class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
+                <article v-for="company in companies" :key="company.id" class="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-colors hover:border-blue-300 hover:bg-blue-50/30">
                     <div class="flex items-start gap-4">
                         <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-50 text-2xl text-blue-800"><i class="ti ti-building" aria-hidden="true" /></span>
                         <div class="min-w-0 flex-1">
