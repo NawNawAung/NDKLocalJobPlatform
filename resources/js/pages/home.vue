@@ -134,14 +134,14 @@ onMounted(async () => {
                 </label>
                 <label class="block">
                   <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{{ $t('Region or state') }}</span>
-                  <select v-model="regionId" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm text-slate-800 outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100" @change="townshipId = ''">
+                  <select v-model="regionId" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm text-slate-800 outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5" @change="townshipId = ''">
                     <option value="">{{ $t('All Myanmar') }}</option>
                     <option v-for="region in regions" :key="region.id" :value="String(region.id)">{{ region.name }} {{ $t(region.type === 'state' ? 'State' : region.type === 'union_territory' ? 'Union Territory' : 'Region') }}</option>
                   </select>
                 </label>
                 <label class="block">
                   <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{{ $t('Township') }}</span>
-                  <select v-model="townshipId" :disabled="!regionId || townships.length === 0" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm text-slate-800 outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 disabled:bg-slate-50 disabled:text-slate-400">
+                  <select v-model="townshipId" :disabled="!regionId || townships.length === 0" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm text-slate-800 outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 disabled:bg-slate-50 disabled:text-slate-400 px-3.5">
                     <option value="">{{ $t('Any township') }}</option>
                     <option v-for="township in townships" :key="township.id" :value="String(township.id)">{{ township.name }}</option>
                   </select>
@@ -158,37 +158,37 @@ onMounted(async () => {
                 <div v-if="advancedFiltersOpen" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <label class="block">
                     <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{{ $t('Job category') }}</span>
-                    <select v-model="categoryId" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100"><option value="">{{ $t('All categories') }}</option><option v-for="item in categories" :key="item.id" :value="String(item.id)">{{ item.name }}</option></select>
+                    <select v-model="categoryId" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5"><option value="">{{ $t('All categories') }}</option><option v-for="item in categories" :key="item.id" :value="String(item.id)">{{ item.name }}</option></select>
                   </label>
                   <label class="block">
                     <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{{ $t('Experience') }}</span>
-                    <select v-model="experienceLevel" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100">
+                    <select v-model="experienceLevel" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5">
                       <option value="">{{ $t('Any experience') }}</option><option value="entry">{{ $t('Entry level (0–1 years)') }}</option><option value="junior">{{ $t('Junior (1–3 years)') }}</option><option value="mid">{{ $t('Mid level (3–5 years)') }}</option><option value="senior">{{ $t('Senior (5+ years)') }}</option><option value="lead">{{ $t('Lead / manager') }}</option>
                     </select>
                   </label>
                   <label class="block">
                     <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{{ $t('Employment type') }}</span>
-                    <select v-model="employmentType" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100">
+                    <select v-model="employmentType" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5">
                       <option value="">{{ $t('Any employment type') }}</option><option value="full_time">{{ $t('Full time') }}</option><option value="part_time">{{ $t('Part time') }}</option><option value="contract">{{ $t('Contract') }}</option><option value="internship">{{ $t('Internship') }}</option><option value="temporary">{{ $t('Temporary') }}</option>
                     </select>
                   </label>
                   <label class="block">
                     <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{{ $t('Work arrangement') }}</span>
-                    <select v-model="workMode" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100">
+                    <select v-model="workMode" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5">
                       <option value="">{{ $t('Any work arrangement') }}</option><option value="on_site">{{ $t('On site') }}</option><option value="hybrid">{{ $t('Hybrid') }}</option><option value="remote">{{ $t('Remote') }}</option>
                     </select>
                   </label>
                   <label class="block">
                     <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{{ $t('Minimum monthly salary (MMK)') }}</span>
-                    <input v-model="salaryMin" type="number" min="0" step="50000" inputmode="numeric" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100" :placeholder="$t('No minimum')">
+                    <input v-model="salaryMin" type="number" min="0" step="50000" inputmode="numeric" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5" :placeholder="$t('No minimum')">
                   </label>
                   <label class="block">
                     <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{{ $t('Maximum monthly salary (MMK)') }}</span>
-                    <input v-model="salaryMax" type="number" min="0" step="50000" inputmode="numeric" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100" :placeholder="$t('No maximum')">
+                    <input v-model="salaryMax" type="number" min="0" step="50000" inputmode="numeric" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5" :placeholder="$t('No maximum')">
                   </label>
                   <label class="block">
                     <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{{ $t('Date posted') }}</span>
-                    <select v-model="datePosted" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100">
+                    <select v-model="datePosted" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5">
                       <option value="">{{ $t('Any time') }}</option><option value="24h">{{ $t('Past 24 hours') }}</option><option value="7d">{{ $t('Past week') }}</option><option value="30d">{{ $t('Past month') }}</option>
                     </select>
                   </label>

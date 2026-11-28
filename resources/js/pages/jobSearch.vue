@@ -161,54 +161,54 @@ onMounted(async () => {
                     <form id="job-search-filters" :class="filtersOpen ? 'block' : 'hidden lg:block'" class="space-y-4" @submit.prevent="submitFilters">
                         <label class="block">
                             <span class="mb-1.5 block text-sm font-medium text-slate-700">{{ $t('Job title or keyword') }}</span>
-                            <input v-model="filters.keyword" type="search" :placeholder="$t('Title, skills, company')" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100">
+                            <input v-model="filters.keyword" type="search" :placeholder="$t('Title, skills, company')" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5">
                         </label>
                         <label class="block">
                             <span class="mb-1.5 block text-sm font-medium text-slate-700">{{ $t('Region or state') }}</span>
-                            <select v-model="filters.region_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100" @change="filters.township_id = ''">
+                            <select v-model="filters.region_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5" @change="filters.township_id = ''">
                                 <option value="">{{ $t('All Myanmar') }}</option>
                                 <option v-for="region in regions" :key="region.id" :value="String(region.id)">{{ region.name }} {{ $t(region.type === 'state' ? 'State' : region.type === 'union_territory' ? 'Union Territory' : 'Region') }}</option>
                             </select>
                         </label>
                         <label class="block">
                             <span class="mb-1.5 block text-sm font-medium text-slate-700">{{ $t('Township') }}</span>
-                            <select v-model="filters.township_id" :disabled="!filters.region_id || townships.length === 0" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 disabled:bg-slate-50 disabled:text-slate-400">
+                            <select v-model="filters.township_id" :disabled="!filters.region_id || townships.length === 0" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 disabled:bg-slate-50 disabled:text-slate-400 px-3.5">
                                 <option value="">{{ $t('Any township') }}</option>
                                 <option v-for="township in townships" :key="township.id" :value="String(township.id)">{{ township.name }}</option>
                             </select>
                         </label>
                         <label class="block">
                             <span class="mb-1.5 block text-sm font-medium text-slate-700">{{ $t('Job category') }}</span>
-                            <select v-model="filters.category_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100"><option value="">{{ $t('All categories') }}</option><option v-for="category in categories" :key="category.id" :value="String(category.id)">{{ category.name }}</option></select>
+                            <select v-model="filters.category_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5"><option value="">{{ $t('All categories') }}</option><option v-for="category in categories" :key="category.id" :value="String(category.id)">{{ category.name }}</option></select>
                         </label>
                         <label class="block">
                             <span class="mb-1.5 block text-sm font-medium text-slate-700">{{ $t('Experience') }}</span>
-                            <select v-model="filters.experience_level" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100">
+                            <select v-model="filters.experience_level" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5">
                                 <option value="">{{ $t('Any experience') }}</option><option value="entry">{{ $t('Entry level (0–1 years)') }}</option><option value="junior">{{ $t('Junior (1–3 years)') }}</option><option value="mid">{{ $t('Mid level (3–5 years)') }}</option><option value="senior">{{ $t('Senior (5+ years)') }}</option><option value="lead">{{ $t('Lead / manager') }}</option>
                             </select>
                         </label>
                         <label class="block">
                             <span class="mb-1.5 block text-sm font-medium text-slate-700">{{ $t('Employment type') }}</span>
-                            <select v-model="filters.employment_type" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100">
+                            <select v-model="filters.employment_type" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5">
                                 <option value="">{{ $t('Any type') }}</option><option value="full_time">{{ $t('Full time') }}</option><option value="part_time">{{ $t('Part time') }}</option><option value="contract">{{ $t('Contract') }}</option><option value="internship">{{ $t('Internship') }}</option><option value="temporary">{{ $t('Temporary') }}</option>
                             </select>
                         </label>
                         <label class="block">
                             <span class="mb-1.5 block text-sm font-medium text-slate-700">{{ $t('Work arrangement') }}</span>
-                            <select v-model="filters.work_mode" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100">
+                            <select v-model="filters.work_mode" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5">
                                 <option value="">{{ $t('Any arrangement') }}</option><option value="on_site">{{ $t('On site') }}</option><option value="hybrid">{{ $t('Hybrid') }}</option><option value="remote">{{ $t('Remote') }}</option>
                             </select>
                         </label>
                         <div>
                             <span class="mb-1.5 block text-sm font-medium text-slate-700">{{ $t('Monthly salary (MMK)') }}</span>
                             <div class="grid grid-cols-2 gap-2">
-                                <input v-model="filters.salary_min" type="number" min="0" step="50000" :placeholder="$t('Minimum')" :aria-label="$t('Minimum salary')" class="min-w-0 rounded-lg border border-slate-300 px-2.5 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100">
-                                <input v-model="filters.salary_max" type="number" min="0" step="50000" :placeholder="$t('Maximum')" :aria-label="$t('Maximum salary')" class="min-w-0 rounded-lg border border-slate-300 px-2.5 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100">
+                                <input v-model="filters.salary_min" type="number" min="0" step="50000" :placeholder="$t('Minimum')" :aria-label="$t('Minimum salary')" class="min-w-0 rounded-lg border border-slate-300 px-2.5 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5">
+                                <input v-model="filters.salary_max" type="number" min="0" step="50000" :placeholder="$t('Maximum')" :aria-label="$t('Maximum salary')" class="min-w-0 rounded-lg border border-slate-300 px-2.5 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5">
                             </div>
                         </div>
                         <label class="block">
                             <span class="mb-1.5 block text-sm font-medium text-slate-700">{{ $t('Date posted') }}</span>
-                            <select v-model="filters.date_posted" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100">
+                            <select v-model="filters.date_posted" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5">
                                 <option value="">{{ $t('Any time') }}</option><option value="24h">{{ $t('Past 24 hours') }}</option><option value="7d">{{ $t('Past week') }}</option><option value="30d">{{ $t('Past month') }}</option>
                             </select>
                         </label>
@@ -221,7 +221,7 @@ onMounted(async () => {
                         <p class="text-sm text-slate-600"><span class="font-semibold text-slate-900">{{ total }}</span> {{ $t('jobs found') }}</p>
                         <label class="flex items-center gap-2 text-sm text-slate-600">
                             {{ $t('Sort by') }}
-                            <select v-model="filters.sort" class="rounded-md border border-slate-300 bg-white px-2.5 py-2 font-medium text-slate-800 outline-none focus:border-[var(--brand-primary)]" @change="loadJobs()">
+                            <select v-model="filters.sort" class="rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-medium text-slate-800 outline-none focus:border-[var(--brand-primary)] px-3.5 py-3 focus:ring-4 focus:ring-blue-100" @change="loadJobs()">
                                 <option value="latest">{{ $t('Most recent') }}</option><option value="salary_high">{{ $t('Highest salary') }}</option><option value="salary_low">{{ $t('Lowest salary') }}</option>
                             </select>
                         </label>

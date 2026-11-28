@@ -123,23 +123,23 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHashChange));
                     <div id="talent-search-filters" :class="filtersOpen ? 'mt-4 block' : 'hidden lg:mt-0 lg:block'" class="space-y-4">
                         <h2 class="hidden font-semibold text-slate-900 lg:block">Search filters</h2>
                         <label class="block text-xs font-semibold text-slate-600">Title or skill
-                            <input v-model="filters.keyword" type="search" placeholder="e.g. Accountant, Vue" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100">
+                            <input v-model="filters.keyword" type="search" placeholder="e.g. Accountant, Vue" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 px-3.5">
                         </label>
                         <label class="block text-xs font-semibold text-slate-600">Region
-                            <select v-model="filters.region_id" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal" @change="filters.township_id = ''">
+                            <select v-model="filters.region_id" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal px-3.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100" @change="filters.township_id = ''">
                                 <option value="">All regions</option><option v-for="region in regions" :key="region.id" :value="String(region.id)">{{ region.name }}</option>
                             </select>
                         </label>
                         <label class="block text-xs font-semibold text-slate-600">Township
-                            <select v-model="filters.township_id" :disabled="!filters.region_id" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal disabled:bg-slate-50">
+                            <select v-model="filters.township_id" :disabled="!filters.region_id" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal disabled:bg-slate-50 px-3.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100">
                                 <option value="">Any township</option><option v-for="township in townships" :key="township.id" :value="String(township.id)">{{ township.name }}</option>
                             </select>
                         </label>
                         <label class="block text-xs font-semibold text-slate-600">Minimum experience (years)
-                            <input v-model="filters.experience_min" type="number" min="0" max="60" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal">
+                            <input v-model="filters.experience_min" type="number" min="0" max="60" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal px-3.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100">
                         </label>
                         <label class="block text-xs font-semibold text-slate-600">Employment preference
-                            <select v-model="filters.employment_type" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal">
+                            <select v-model="filters.employment_type" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal px-3.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100">
                                 <option value="">Any</option><option value="full_time">Full time</option><option value="part_time">Part time</option><option value="contract">Contract</option><option value="temporary">Temporary</option><option value="internship">Internship</option>
                             </select>
                         </label>

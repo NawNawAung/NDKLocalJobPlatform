@@ -231,8 +231,8 @@ onUnmounted(() => {
                     <label class="relative mt-4 block">
                         <span class="sr-only">{{ sidebarMode === 'discover' ? 'Search your applicants' : 'Search conversations' }}</span>
                         <i class="ti ti-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-                        <input v-if="sidebarMode === 'discover' && userRole === 'employer'" v-model="candidateSearch" type="search" placeholder="Search your applicants" class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100" />
-                        <input v-else v-model="search" type="search" placeholder="Search people or jobs" class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100" />
+                        <input v-if="sidebarMode === 'discover' && userRole === 'employer'" v-model="candidateSearch" type="search" placeholder="Search your applicants" class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100 px-3.5" />
+                        <input v-else v-model="search" type="search" placeholder="Search people or jobs" class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100 px-3.5" />
                     </label>
                     <div v-if="sidebarMode === 'inbox'" class="mt-3 flex gap-2" aria-label="Conversation filters">
                         <button type="button" class="rounded-full px-3 py-1.5 text-xs font-semibold transition" :class="conversationFilter === 'all' ? 'bg-blue-800 text-white' : 'border border-slate-200 text-slate-600 hover:bg-slate-50'" @click="conversationFilter = 'all'">All</button>
@@ -311,7 +311,7 @@ onUnmounted(() => {
                             <i class="ti ti-paperclip" aria-hidden="true" /><span class="sr-only">Attach files</span>
                             <input type="file" class="sr-only" multiple accept=".jpg,.jpeg,.png,.pdf,.doc,.docx" @change="handleFiles" />
                         </label>
-                        <textarea v-model="draft" rows="1" maxlength="5000" :placeholder="`Message ${recipientName}…`" class="max-h-32 min-h-11 flex-1 resize-y rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100" @keydown.enter.exact.prevent="sendMessage" />
+                        <textarea v-model="draft" rows="1" maxlength="5000" :placeholder="`Message ${recipientName}…`" class="max-h-32 min-h-11 flex-1 resize-y rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100" @keydown.enter.exact.prevent="sendMessage" />
                         <button type="submit" :disabled="sending || (!draft.trim() && !attachments.length)" class="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"><i :class="sending ? 'ti ti-loader-2 animate-spin' : 'ti ti-send'" aria-hidden="true" /><span class="hidden sm:inline">{{ sending ? 'Sending' : 'Send' }}</span></button>
                     </form>
                     <p class="mt-2 text-[11px] text-slate-400">Enter to send · Shift+Enter for a new line · Up to 5 files, 10 MB each</p>
