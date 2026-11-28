@@ -97,7 +97,7 @@ class JobSearchController extends Controller
             default => $jobs->orderByDesc('posted_at'),
         };
 
-        $results = $jobs->paginate(12)->withQueryString();
+        $results = $jobs->paginate(6)->withQueryString();
         $applicationStatuses = collect();
         $seeker = $request->user()?->role === 'job_seeker' ? $request->user()->jobSeeker : null;
         if ($seeker && $results->getCollection()->isNotEmpty()) {

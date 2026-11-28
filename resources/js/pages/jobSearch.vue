@@ -28,6 +28,18 @@ const lastPage = ref(1);
 const loading = ref(false);
 const errorMessage = ref('');
 const categories = ref([]);
+const resultsSection = ref(null);
+const paginationItems = computed(() => {
+    if (lastPage.value <= 1) return [];
+    if (lastPage.value <= 7) return Array.from({ length: lastPage.value }, (_, index) => index + 1);
+
+    const pages = new Set([1, lastPage.value, page.value - 1, page.value, page.value + 1]);
+    if (page.value <= 4) [2, 3, 4, 5].forEach((item) => pages.add(item));
+    if (page.value >= lastPage.value - 3) [lastPage.value - 4, lastPage.value - 3, lastPage.value - 2, lastPage.value - 1].forEach((item) => pages.add(item));
+
+    const ordered = [...pages].filter((item) => item >= 1 && item <= lastPage.value).sort((left, right) => left - right);
+    return ordered.flatMap((item, index) => index > 0 && item - ordered[index - 1] > 1 ? ['ellipsis', item] : [item]);
+});
 
 function queryString(pageNumber = 1) {
     const query = new URLSearchParams();
@@ -38,7 +50,7 @@ function queryString(pageNumber = 1) {
     return query.toString();
 }
 
-async function loadJobs(pageNumber = 1) {
+async function loadJobs(pageNumber = 1, scrollToResults = false) {
     loading.value = true;
     errorMessage.value = '';
     page.value = pageNumber;
@@ -62,6 +74,9 @@ async function loadJobs(pageNumber = 1) {
         errorMessage.value = error.message;
     } finally {
         loading.value = false;
+        if (scrollToResults) {
+            requestAnimationFrame(() => resultsSection.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+        }
     }
 }
 
@@ -148,17 +163,20 @@ onMounted(async () => {
             <ExternalAdvertisementBanner placement="job_search_banner" />
 
             <div class="grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-                <aside class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <aside class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-24 lg:self-start">
                     <div class="mb-5 flex items-center justify-between">
                         <h2 class="hidden font-semibold text-slate-900 lg:block">{{ $t('Filters') }}</h2>
                         <button type="button" class="inline-flex items-center gap-2 font-semibold text-slate-900 lg:hidden" :aria-expanded="filtersOpen" aria-controls="job-search-filters" @click="filtersOpen = !filtersOpen">
                             {{ $t('Filters') }}
                             <i :class="filtersOpen ? 'ti ti-chevron-up' : 'ti ti-chevron-down'" aria-hidden="true" />
                         </button>
-                        <button type="button" class="text-sm font-medium text-[var(--brand-primary)] hover:underline" @click="resetFilters">{{ $t('Clear all') }}</button>
+                        <div class="flex items-center gap-2">
+                            <button type="button" class="rounded-lg px-3 py-2 text-sm font-semibold text-[var(--brand-primary)] hover:bg-blue-50" @click="resetFilters">{{ $t('Clear') }}</button>
+                            <button type="submit" form="job-search-filters" class="rounded-lg bg-[var(--brand-primary)] px-3 py-2 text-sm font-semibold text-white hover:bg-[var(--brand-primary-hover)]">{{ $t('Apply') }}</button>
+                        </div>
                     </div>
 
-                    <form id="job-search-filters" :class="filtersOpen ? 'block' : 'hidden lg:block'" class="space-y-4" @submit.prevent="submitFilters">
+                    <form id="job-search-filters" :class="filtersOpen ? 'block' : 'hidden lg:block'" class="space-y-4 lg:max-h-[calc(100vh-11.5rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1" @submit.prevent="submitFilters">
                         <label class="block">
                             <span class="mb-1.5 block text-sm font-medium text-slate-700">{{ $t('Job title or keyword') }}</span>
                             <input v-model="filters.keyword" type="search" :placeholder="$t('Title, skills, company')" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5">
@@ -212,11 +230,10 @@ onMounted(async () => {
                                 <option value="">{{ $t('Any time') }}</option><option value="24h">{{ $t('Past 24 hours') }}</option><option value="7d">{{ $t('Past week') }}</option><option value="30d">{{ $t('Past month') }}</option>
                             </select>
                         </label>
-                        <button type="submit" class="w-full rounded-lg bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--brand-primary-hover)]">{{ $t('Apply filters') }}</button>
                     </form>
                 </aside>
 
-                <div>
+                <div ref="resultsSection" class="scroll-mt-24">
                     <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
                         <p class="text-sm text-slate-600"><span class="font-semibold text-slate-900">{{ total }}</span> {{ $t('jobs found') }}</p>
                         <label class="flex items-center gap-2 text-sm text-slate-600">
@@ -261,11 +278,16 @@ onMounted(async () => {
                         <button type="button" class="mt-4 text-sm font-semibold text-[var(--brand-primary)] hover:underline" @click="resetFilters">{{ $t('Clear filters') }}</button>
                     </div>
 
-                    <div v-if="lastPage > 1" class="mt-5 flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
-                        <button type="button" :disabled="page <= 1 || loading" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-40" @click="loadJobs(page - 1)">{{ $t('Previous') }}</button>
-                        <span class="text-sm text-slate-600">Page {{ page }} of {{ lastPage }}</span>
-                        <button type="button" :disabled="page >= lastPage || loading" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-40" @click="loadJobs(page + 1)">{{ $t('Next') }}</button>
-                    </div>
+                    <nav v-if="paginationItems.length" class="mt-6 flex justify-center" aria-label="Job results pages">
+                        <div class="flex items-center gap-2">
+                            <button type="button" :disabled="page <= 1 || loading" class="grid h-10 w-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800 disabled:cursor-not-allowed disabled:border-slate-100 disabled:bg-slate-50 disabled:text-slate-300" :aria-label="$t('Previous page')" @click="loadJobs(page - 1, true)"><i class="ti ti-chevron-left" aria-hidden="true" /></button>
+                            <template v-for="(item, index) in paginationItems" :key="`${item}-${index}`">
+                                <span v-if="item === 'ellipsis'" class="grid h-10 w-6 place-items-center text-sm font-semibold text-slate-400" aria-hidden="true">…</span>
+                                <button v-else type="button" class="grid h-10 w-10 place-items-center rounded-lg border text-sm font-semibold transition-colors" :class="item === page ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800'" :aria-current="item === page ? 'page' : undefined" :disabled="loading" @click="loadJobs(item, true)">{{ item }}</button>
+                            </template>
+                            <button type="button" :disabled="page >= lastPage || loading" class="grid h-10 w-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800 disabled:cursor-not-allowed disabled:border-slate-100 disabled:bg-slate-50 disabled:text-slate-300" :aria-label="$t('Next page')" @click="loadJobs(page + 1, true)"><i class="ti ti-chevron-right" aria-hidden="true" /></button>
+                        </div>
+                    </nav>
                 </div>
             </div>
         </div>
