@@ -25,6 +25,16 @@ const bootstrap = window.__AUTH_BOOTSTRAP__ ?? {};
 const isEmployer = bootstrap.role === 'employer';
 const regions = bootstrap.regions ?? [];
 const townships = computed(() => regions.find((region) => String(region.id) === regionId.value)?.townships ?? []);
+const popularCategoryNames = ['Technology & Software', 'Finance & Accounting', 'Marketing & Advertising', 'Human Resources'];
+const popularCategories = computed(() => {
+    const remaining = [...categories.value];
+    const preferred = popularCategoryNames.map((name) => {
+        const index = remaining.findIndex((category) => category.name === name);
+        return index >= 0 ? remaining.splice(index, 1)[0] : null;
+    }).filter(Boolean);
+
+    return [...preferred, ...remaining].slice(0, 4);
+});
 
 function submitSearch() {
     const params = new URLSearchParams();
@@ -57,11 +67,16 @@ function usePopularSearch(term) {
     submitSearch();
 }
 
-function searchByCategory(value) {
-    const match = categories.value.find((item) => item.name.toLowerCase().includes(value.toLowerCase()));
-    if (match) categoryId.value = String(match.id);
-    else keyword.value = value;
+function searchByCategory(category) {
+    categoryId.value = String(category.id);
     submitSearch();
+}
+function categoryIcon(category) {
+    const name = category.name.toLowerCase();
+    if (name.includes('technology') || name.includes('software') || name.includes('data')) return 'technology';
+    if (name.includes('finance') || name.includes('accounting') || name.includes('bank')) return 'finance';
+    if (name.includes('engineering') || name.includes('manufacturing')) return 'engineering';
+    return 'administration';
 }
 function formatLabel(value) {
     return value ? value.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()) : '';
@@ -229,32 +244,14 @@ onMounted(async () => {
           </div>
           <div v-else class="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">{{ $t('No companies found') }} <a href="/companies" class="font-semibold text-blue-800 hover:underline">{{ $t('Browse companies') }}</a></div>
         </section>
-        <section class="px-5 pb-12 sm:px-8 sm:pb-14 lg:px-12 xl:px-20" aria-labelledby="popular-categories-heading">
+        <section v-if="popularCategories.length" class="px-5 pb-12 sm:px-8 sm:pb-14 lg:px-12 xl:px-20" aria-labelledby="popular-categories-heading">
           <h2 id="popular-categories-heading" class="mb-6 text-2xl font-bold leading-8 text-gray-900">{{ $t('Popular job categories') }}</h2>
           <div class="grid grid-cols-4 gap-5 max-md:grid-cols-2 max-sm:grid-cols-1">
-            <button type="button" class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 text-left transition-colors hover:border-blue-300 hover:bg-blue-50/30" @click="searchByCategory('Technology')">
+            <button v-for="category in popularCategories" :key="category.id" type="button" class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 text-left transition-colors hover:border-blue-300 hover:bg-blue-50/30" @click="searchByCategory(category)">
               <div class="flex justify-center items-center w-10 h-10 rounded-lg bg-blue-100">
-                <img :src="'/images/categories/technology.svg'" alt="" class="h-6 w-6 object-contain" />
+                <img :src="`/images/categories/${categoryIcon(category)}.svg`" alt="" class="h-6 w-6 object-contain" />
               </div>
-              <div class="text-base font-bold leading-6 text-slate-900">{{ $t('Technology') }}</div>
-            </button>
-            <button type="button" class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 text-left transition-colors hover:border-blue-300 hover:bg-blue-50/30" @click="searchByCategory('Finance')">
-              <div class="flex justify-center items-center w-10 h-10 rounded-lg bg-blue-100">
-                <img :src="'/images/categories/finance.svg'" alt="" class="h-6 w-6 object-contain" />
-              </div>
-              <div class="text-base font-bold leading-6 text-slate-900">{{ $t('Finance & Banking') }}</div>
-            </button>
-            <button type="button" class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 text-left transition-colors hover:border-blue-300 hover:bg-blue-50/30" @click="searchByCategory('Engineering')">
-              <div class="flex justify-center items-center w-10 h-10 rounded-lg bg-blue-100">
-                <img :src="'/images/categories/engineering.svg'" alt="" class="h-6 w-6 object-contain" />
-              </div>
-              <div class="text-base font-bold leading-6 text-slate-900">{{ $t('Engineering') }}</div>
-            </button>
-            <button type="button" class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 text-left transition-colors hover:border-blue-300 hover:bg-blue-50/30" @click="searchByCategory('Administration')">
-              <div class="flex justify-center items-center w-10 h-10 rounded-lg bg-blue-100">
-                <img :src="'/images/categories/administration.svg'" alt="" class="h-6 w-6 object-contain" />
-              </div>
-              <div class="text-base font-bold leading-6 text-slate-900">{{ $t('Administration') }}</div>
+              <div class="text-base font-bold leading-6 text-slate-900">{{ category.name }}</div>
             </button>
           </div>
         </section>
