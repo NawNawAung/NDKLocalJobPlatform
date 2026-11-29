@@ -856,12 +856,13 @@ export const translations = {
 };
 
 function savedLanguage() {
-    if (typeof window === 'undefined') return 'en';
+    if (typeof window === 'undefined') return 'my';
     try {
         const saved = localStorage.getItem('ndk-language');
         if (saved === 'my' || saved === 'en') return saved;
     } catch { /* Storage may be unavailable in private browsing. */ }
-    return document.cookie.split('; ').some((part) => part === 'ndk_language=my') ? 'my' : 'en';
+    const cookieLanguage = document.cookie.split('; ').find((part) => part.startsWith('ndk_language='))?.split('=')[1];
+    return cookieLanguage === 'en' || cookieLanguage === 'my' ? cookieLanguage : 'my';
 }
 
 export const locale = ref(savedLanguage());

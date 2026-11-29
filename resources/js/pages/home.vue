@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import ExternalAdvertisementBanner from '../components/ExternalAdvertisementBanner.vue';
+import { locale } from '../i18n.js';
 
 const keyword = ref('');
 const regionId = ref('');
@@ -136,7 +137,7 @@ onMounted(async () => {
       <div class="min-h-screen bg-white">
         <div class="border-b border-slate-200 bg-slate-50 px-5 py-12 sm:px-8 sm:py-16">
           <div class="mx-auto max-w-5xl text-center">
-            <div class="mb-3 text-4xl font-extrabold tracking-tight text-[var(--brand-ink)] leading-tight sm:text-5xl">{{ isEmployer ? $t('Explore Myanmar’s Job Market') : $t('Find Your Next Opportunity in Myanmar') }}</div>
+            <h1 class="mx-auto mb-3 max-w-5xl text-balance font-extrabold tracking-tight text-[var(--brand-ink)] leading-[1.5]" :class="locale === 'my' ? 'text-3xl sm:text-4xl' : 'text-4xl sm:text-5xl'">{{ isEmployer ? $t('Explore Myanmar’s Job Market') : $t('Find Your Next Opportunity in Myanmar') }}</h1>
             <div class="mx-auto mb-8 max-w-2xl text-base leading-6 text-slate-600">{{ isEmployer ? $t('Review public listings from other employers to understand current roles, locations, and compensation.') : $t('Search open roles by title, location, experience, work arrangement, and salary.') }}</div>
             <form class="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm sm:p-6" @submit.prevent="submitSearch">
               <div class="grid gap-4 md:grid-cols-[1.25fr_1fr_1fr_auto]">
