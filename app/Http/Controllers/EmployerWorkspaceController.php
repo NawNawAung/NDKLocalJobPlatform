@@ -73,6 +73,9 @@ class EmployerWorkspaceController extends Controller
                 'posted_at' => $job->posted_at?->toIso8601String(), 'applications_count' => $job->applications_count,
                 'employment_type' => $job->employment_type, 'category' => $job->category, 'category_id' => $job->category_id,
                 'experience_level' => $job->experience_level, 'work_mode' => $job->work_mode,
+                'employment_types' => $job->employment_types ?? ($job->employment_type ? [$job->employment_type] : []),
+                'experience_levels' => $job->experience_levels ?? ($job->experience_level ? [$job->experience_level] : []),
+                'work_modes' => $job->work_modes ?? ($job->work_mode ? [$job->work_mode] : []),
                 'salary_min' => $job->salary_min, 'salary_max' => $job->salary_max,
                 'application_deadline' => $job->application_deadline?->format('Y-m-d'),
                 'is_expired' => $job->application_deadline?->isBefore(today()) ?? false,
@@ -179,16 +182,21 @@ class EmployerWorkspaceController extends Controller
             'location' => ['nullable', 'string', 'max:255'],
             'township_id' => [
                 'nullable',
-                'required_unless:work_mode,remote',
                 'integer',
                 Rule::exists('townships', 'id')->where(fn ($query) => $query->where('region_id', $request->input('region_id'))),
             ],
-            'region_id' => ['nullable', 'required_unless:work_mode,remote', 'integer', 'exists:regions,id'],
+            'region_id' => ['nullable', 'integer', 'exists:regions,id'],
             'category_id' => ['required_without:category', 'nullable', 'integer', Rule::exists('job_categories', 'id')->where('is_active', true)],
             'category' => ['required_without:category_id', 'nullable', 'string', 'max:100'],
-            'employment_type' => ['required', Rule::in(['full_time', 'part_time', 'contract', 'temporary', 'internship'])],
+            'employment_type' => ['nullable', Rule::in(['full_time', 'part_time', 'contract', 'temporary', 'internship'])],
             'experience_level' => ['nullable', Rule::in(['entry', 'junior', 'mid', 'senior', 'lead', 'executive'])],
             'work_mode' => ['nullable', Rule::in(['on_site', 'hybrid', 'remote'])],
+            'employment_types' => ['required', 'array', 'min:1', 'max:5'],
+            'employment_types.*' => [Rule::in(['full_time', 'part_time', 'contract', 'temporary', 'internship'])],
+            'experience_levels' => ['nullable', 'array', 'max:6'],
+            'experience_levels.*' => [Rule::in(['entry', 'junior', 'mid', 'senior', 'lead', 'executive'])],
+            'work_modes' => ['required', 'array', 'min:1', 'max:3'],
+            'work_modes.*' => [Rule::in(['on_site', 'hybrid', 'remote'])],
             'salary_min' => ['nullable', 'integer', 'min:0', 'max:999999999'],
             'salary_max' => ['nullable', 'integer', 'min:0', 'max:999999999'],
             'application_deadline' => ['nullable', 'date', 'after:today'],
@@ -198,10 +206,14 @@ class EmployerWorkspaceController extends Controller
             : JobCategory::where('is_active', true)->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($data['category']))])->firstOrFail();
         $data['category_id'] = $category->id;
         $data['category'] = $category->name;
-        if (($data['work_mode'] ?? 'on_site') === 'remote') {
+        $data['employment_type'] = $data['employment_types'][0];
+        $data['experience_level'] = $data['experience_levels'][0] ?? null;
+        $data['work_mode'] = $data['work_modes'][0];
+        if ($data['work_modes'] === ['remote']) {
             $data['township_id'] = null;
             $data['location'] = 'Remote';
         } else {
+            abort_unless(isset($data['township_id']), 422, 'Choose a region and township for this job.');
             $township = Township::with('region:id,name')->findOrFail($data['township_id']);
             $data['location'] = collect([$township->name, $township->region?->name])->filter()->join(', ');
         }
@@ -243,6 +255,12 @@ class EmployerWorkspaceController extends Controller
             'employment_type' => ['sometimes', Rule::in(['full_time', 'part_time', 'contract', 'temporary', 'internship'])],
             'experience_level' => ['nullable', Rule::in(['entry', 'junior', 'mid', 'senior', 'lead', 'executive'])],
             'work_mode' => ['nullable', Rule::in(['on_site', 'hybrid', 'remote'])],
+            'employment_types' => ['sometimes', 'array', 'min:1', 'max:5'],
+            'employment_types.*' => [Rule::in(['full_time', 'part_time', 'contract', 'temporary', 'internship'])],
+            'experience_levels' => ['sometimes', 'nullable', 'array', 'max:6'],
+            'experience_levels.*' => [Rule::in(['entry', 'junior', 'mid', 'senior', 'lead', 'executive'])],
+            'work_modes' => ['sometimes', 'array', 'min:1', 'max:3'],
+            'work_modes.*' => [Rule::in(['on_site', 'hybrid', 'remote'])],
             'salary_min' => ['nullable', 'integer', 'min:0', 'max:999999999'],
             'salary_max' => ['nullable', 'integer', 'min:0', 'max:999999999'],
             'application_deadline' => ['nullable', 'date', 'after:today'],
@@ -267,8 +285,20 @@ class EmployerWorkspaceController extends Controller
         if (isset($data['salary_min'], $data['salary_max']) && $data['salary_min'] > $data['salary_max']) {
             return response()->json(['message' => 'Maximum salary must be at least the minimum salary.'], 422);
         }
-        $nextWorkMode = $data['work_mode'] ?? $job->work_mode;
-        if ($nextWorkMode === 'remote') {
+        if (array_key_exists('employment_types', $data)) {
+            $data['employment_type'] = $data['employment_types'][0] ?? null;
+        }
+        if (array_key_exists('experience_levels', $data)) {
+            $data['experience_level'] = $data['experience_levels'][0] ?? null;
+        }
+        if (array_key_exists('work_modes', $data)) {
+            $data['work_mode'] = $data['work_modes'][0] ?? null;
+        }
+        $nextWorkMode = $data['work_modes'][0] ?? $data['work_mode'] ?? $job->work_mode;
+        $remoteOnly = isset($data['work_modes'])
+            ? $data['work_modes'] === ['remote']
+            : $nextWorkMode === 'remote';
+        if ($remoteOnly) {
             $data['township_id'] = null;
             $data['location'] = 'Remote';
         } elseif (array_key_exists('township_id', $data)) {

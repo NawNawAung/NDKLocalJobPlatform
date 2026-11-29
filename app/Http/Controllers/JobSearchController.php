@@ -76,9 +76,9 @@ class JobSearchController extends Controller
                     ->whereHas('jobCategory', fn (Builder $related) => $related->where('name', 'like', "%{$category}%"))
                     ->orWhere('category', 'like', "%{$category}%"));
             })
-            ->when($filters['employment_type'] ?? null, fn (Builder $query, string $type) => $query->where('employment_type', $type))
-            ->when($filters['experience_level'] ?? null, fn (Builder $query, string $level) => $query->where('experience_level', $level))
-            ->when($filters['work_mode'] ?? null, fn (Builder $query, string $mode) => $query->where('work_mode', $mode))
+            ->when($filters['employment_type'] ?? null, fn (Builder $query, string $type) => $query->where(fn (Builder $match) => $match->where('employment_type', $type)->orWhereJsonContains('employment_types', $type)))
+            ->when($filters['experience_level'] ?? null, fn (Builder $query, string $level) => $query->where(fn (Builder $match) => $match->where('experience_level', $level)->orWhereJsonContains('experience_levels', $level)))
+            ->when($filters['work_mode'] ?? null, fn (Builder $query, string $mode) => $query->where(fn (Builder $match) => $match->where('work_mode', $mode)->orWhereJsonContains('work_modes', $mode)))
             ->when(isset($filters['salary_min']), fn (Builder $query) => $query->whereNotNull('salary_max')->where('salary_max', '>=', $filters['salary_min']))
             ->when(isset($filters['salary_max']), fn (Builder $query) => $query->whereNotNull('salary_min')->where('salary_min', '<=', $filters['salary_max']))
             ->when($filters['date_posted'] ?? null, function (Builder $query, string $range) {
@@ -122,6 +122,9 @@ class JobSearchController extends Controller
                 'employment_type' => $job->employment_type,
                 'experience_level' => $job->experience_level,
                 'work_mode' => $job->work_mode,
+                'employment_types' => $job->employment_types ?? ($job->employment_type ? [$job->employment_type] : []),
+                'experience_levels' => $job->experience_levels ?? ($job->experience_level ? [$job->experience_level] : []),
+                'work_modes' => $job->work_modes ?? ($job->work_mode ? [$job->work_mode] : []),
                 'salary_min' => $job->salary_min,
                 'salary_max' => $job->salary_max,
                 'salary_currency' => $job->salary_currency,

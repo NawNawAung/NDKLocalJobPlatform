@@ -16,11 +16,17 @@ class Job extends Model
 
     public const STATUSES = ['draft', 'published', 'paused', 'closed'];
 
-    protected $fillable = ['employer_id', 'township_id', 'category_id', 'title', 'description', 'requirements', 'location', 'category', 'employment_type', 'experience_level', 'work_mode', 'salary_min', 'salary_max', 'salary_currency', 'status', 'posted_at', 'application_deadline'];
+    protected $fillable = ['employer_id', 'township_id', 'category_id', 'title', 'description', 'requirements', 'location', 'category', 'employment_type', 'employment_types', 'experience_level', 'experience_levels', 'work_mode', 'work_modes', 'salary_min', 'salary_max', 'salary_currency', 'status', 'posted_at', 'application_deadline'];
 
     protected function casts(): array
     {
-        return ['posted_at' => 'datetime', 'application_deadline' => 'datetime'];
+        return [
+            'posted_at' => 'datetime',
+            'application_deadline' => 'datetime',
+            'employment_types' => 'array',
+            'experience_levels' => 'array',
+            'work_modes' => 'array',
+        ];
     }
 
     public function employer(): BelongsTo
