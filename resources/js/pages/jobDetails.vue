@@ -3,6 +3,8 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { requestAuthentication } from '../authPrompt.js';
 import { showNotification } from '../notifications.js';
 import { apiErrorMessage, apiFieldErrors } from '../formErrors.js';
+import ConfirmationDialog from '../components/ConfirmationDialog.vue';
+import { useConfirmation } from '../useConfirmation.js';
 
 const bootstrap = window.__AUTH_BOOTSTRAP__ ?? {};
 const authenticated = Boolean(bootstrap.authenticated);
@@ -31,6 +33,7 @@ const reportReason = ref('');
 const reportDetails = ref('');
 const reportError = ref('');
 const reportReasonInput = ref(null);
+const { confirmation, askConfirmation, resolveConfirmation } = useConfirmation();
 let reportTrigger = null;
 const canApply = computed(() => role === 'job_seeker' && Boolean(bootstrap.authenticated) && profileCanApply.value);
 
@@ -106,6 +109,12 @@ async function submitApplication() {
         document.querySelector('[data-application-form]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
     }
+    if (!await askConfirmation({
+        title: 'Submit your application?',
+        message: `Your application for “${job.value.title}” will be sent to ${job.value.company.name}. The employer will receive your cover letter and CV.`,
+        details: [cvFile.value ? `CV attached: ${cvFile.value.name}` : `CV attached: ${resumeName.value || 'your profile CV'}`, coverLetter.value.trim() ? 'Your cover letter will be included.' : 'No cover letter will be included.'],
+        confirmLabel: 'Submit application',
+    })) return;
     submitting.value = true;
     const payload = new FormData();
     if (coverLetter.value.trim()) payload.append('cover_letter', coverLetter.value.trim());
@@ -333,4 +342,5 @@ onUnmounted(() => { window.removeEventListener('hashchange', onHashChange); wind
             </section>
         </div>
     </Teleport>
+    <ConfirmationDialog :confirmation="confirmation" :busy="submitting" @confirm="resolveConfirmation(true)" @cancel="resolveConfirmation(false)" />
 </template>

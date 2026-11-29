@@ -1,6 +1,8 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { apiErrorMessage, apiFieldErrors } from '../formErrors.js';
+import ConfirmationDialog from '../components/ConfirmationDialog.vue';
+import { useConfirmation } from '../useConfirmation.js';
 
 const data = ref(null);
 const loading = ref(true);
@@ -13,12 +15,22 @@ const activeOrder = ref(null);
 const referenceNumber = ref('');
 const proof = ref(null);
 const fieldErrors = ref({});
+const planConfirmation = ref(null);
+const { confirmation, askConfirmation, resolveConfirmation } = useConfirmation();
 const selectedPlan = computed(() => data.value?.plans?.find((plan) => plan.slug === data.value?.plan?.slug));
 const jobPromotionProducts = computed(() => data.value?.products?.filter((product) => product.product_type === 'job_promotion') ?? []);
 const companyPromotionProducts = computed(() => data.value?.products?.filter((product) => product.product_type === 'company_promotion') ?? []);
 
 function money(amount, currency = 'MMK') {
     return `${new Intl.NumberFormat('en-US').format(amount ?? 0)} ${currency}`;
+}
+function orderStatusLabel(status) {
+    return (status ?? 'unknown').replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+function orderStatusClass(status) {
+    if (status === 'paid' || status === 'completed') return 'bg-emerald-50 text-emerald-800 ring-emerald-600/20';
+    if (status === 'cancelled' || status === 'payment_failed') return 'bg-red-50 text-red-800 ring-red-600/20';
+    return 'bg-amber-50 text-amber-900 ring-amber-600/20';
 }
 function featureRows(plan) {
     const values = plan?.features ?? {};
@@ -38,9 +50,15 @@ async function load() {
 }
 async function startPlan(plan) {
     if (plan.price_amount === 0 || plan.billing_interval === 'custom') return;
+    planConfirmation.value = plan;
+}
+async function confirmPlanOrder() {
+    const plan = planConfirmation.value;
+    if (!plan || submitting.value) return;
     submitting.value = true; error.value = ''; notice.value = '';
     try {
         const { data: result } = await window.axios.post('/api/employer/billing/orders', { plan_slug: plan.slug, promotion_code: coupon.value || undefined });
+        planConfirmation.value = null;
         activeOrder.value = result.order;
         notice.value = result.message;
         await load();
@@ -48,6 +66,12 @@ async function startPlan(plan) {
     finally { submitting.value = false; }
 }
 async function buyPromotion(product) {
+    if (!await askConfirmation({
+        title: `Order ${product.name}?`,
+        message: 'This will create an unpaid order. No payment is taken until you submit a transfer receipt and it is reviewed.',
+        details: [`${product.slots} featured job slots`, `${product.duration_days} featured day(s) per job`, `Package valid for ${product.package_validity_days} days`, `Price: ${money(product.price_amount, product.currency)}`],
+        confirmLabel: 'Create unpaid order',
+    })) return;
     submitting.value = true; error.value = ''; notice.value = '';
     try {
         const { data: result } = await window.axios.post('/api/employer/billing/orders', { product_slug: product.slug, promotion_code: coupon.value || undefined });
@@ -60,6 +84,12 @@ async function buyPromotion(product) {
 async function assignFeaturedJob(featuredPackage) {
     const jobId = Number(packageJobs.value[featuredPackage.id]);
     if (!jobId) { error.value = 'Choose one of your published jobs.'; return; }
+    const job = data.value?.jobs?.find((item) => item.id === jobId);
+    if (!await askConfirmation({
+        title: 'Feature this job?',
+        message: `Use one of your available featured slots for “${job?.title ?? 'this job'}”. The promotion will run for ${featuredPackage.promotion_duration_days} day(s) and cannot be reassigned.`,
+        confirmLabel: 'Use featured slot',
+    })) return;
     submitting.value = true; error.value = ''; notice.value = '';
     try {
         const { data: result } = await window.axios.post(`/api/employer/billing/featured-packages/${featuredPackage.id}/assign`, { job_id: jobId });
@@ -69,6 +99,12 @@ async function assignFeaturedJob(featuredPackage) {
     finally { submitting.value = false; }
 }
 async function buyCompanyPromotion(product) {
+    if (!await askConfirmation({
+        title: `Order ${product.name}?`,
+        message: 'This will create an unpaid sponsored-placement order. No payment is taken until you submit a transfer receipt and it is reviewed.',
+        details: [`Sponsored company placement for ${product.duration_days} days`, `Price: ${money(product.price_amount, product.currency)}`],
+        confirmLabel: 'Create unpaid order',
+    })) return;
     submitting.value = true; error.value = ''; notice.value = '';
     try {
         const { data: result } = await window.axios.post('/api/employer/billing/orders', { product_slug: product.slug, promotion_code: coupon.value || undefined });
@@ -112,7 +148,12 @@ async function submitProof() {
     finally { submitting.value = false; }
 }
 async function cancelOrder(order) {
-    if (!window.confirm(`Cancel unpaid order ${order.order_number}?`)) return;
+    if (!await askConfirmation({
+        title: 'Cancel this unpaid order?',
+        message: `Order ${order.order_number} will be cancelled and cannot be paid or reactivated. You can create a new order later.`,
+        confirmLabel: 'Cancel order',
+        danger: true,
+    })) return;
     submitting.value = true; error.value = ''; notice.value = '';
     try {
         const { data: result } = await window.axios.patch(`/api/employer/billing/orders/${order.id}/cancel`);
@@ -152,7 +193,57 @@ onMounted(load);
 
                 <section v-if="companyPromotionProducts.length" class="mb-6 rounded-xl border border-blue-100 bg-blue-50/50 p-5 shadow-sm sm:p-6"><div class="flex flex-wrap items-start justify-between gap-3"><div><span class="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-bold uppercase text-blue-900"><i class="ti ti-ad" aria-hidden="true"/>Sponsored placement</span><h2 class="mt-2 text-lg font-bold text-slate-950">Featured company spotlight</h2><p class="mt-1 max-w-2xl text-sm text-slate-600">Promote the company profile in the home page spotlight. The card is visibly marked Sponsored and stops after its display limit or end date.</p></div></div><div class="mt-4 grid gap-4 sm:grid-cols-2"> <article v-for="product in companyPromotionProducts" :key="product.slug" class="rounded-xl border border-slate-200 bg-white p-4"><h3 class="font-semibold text-slate-900">{{ product.name }}</h3><p class="mt-1 text-sm text-slate-600">{{ product.description }}</p><p class="mt-3 text-lg font-bold text-blue-900">{{ money(product.price_amount, product.currency) }} <span class="text-xs font-medium text-slate-500">· {{ product.duration_days }} days</span></p><button type="button" :disabled="submitting" class="mt-3 w-full rounded-lg bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--brand-primary-hover)] disabled:opacity-50" @click="buyCompanyPromotion(product)">{{ submitting ? 'Preparing…' : 'Order sponsored company placement' }}</button></article></div></section>
 
-                <section class="rounded-xl border border-slate-200 bg-white shadow-sm"><div class="border-b border-slate-100 px-5 py-4"><h2 class="font-bold text-slate-950">Orders, payments &amp; invoices</h2><p class="mt-1 text-sm text-slate-600">Receipts are reviewed manually before a plan or promotion is activated.</p></div><div v-if="data.orders.length" class="divide-y divide-slate-100"><article v-for="order in data.orders" :key="order.id" class="px-5 py-4"><div class="flex flex-wrap items-center justify-between gap-3"><div><p class="font-semibold text-slate-900">{{ order.order_number }} · {{ order.items.map(item => item.name).join(', ') }}</p><p class="mt-1 text-xs text-slate-500">{{ money(order.total_amount, order.currency) }} · <span class="capitalize">{{ order.status.replaceAll('_', ' ') }}</span><span v-if="order.latest_payment_status"> · latest payment {{ order.latest_payment_status }}</span></p></div><div class="flex flex-wrap gap-2"><button v-if="['pending_payment', 'payment_failed'].includes(order.status)" type="button" class="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-900 hover:bg-blue-50" @click="chooseOrder(order)">Submit transfer receipt</button><button v-if="['pending_payment', 'payment_failed'].includes(order.status)" type="button" :disabled="submitting" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50" @click="cancelOrder(order)">Cancel unpaid order</button><a v-if="order.invoice_id" :href="`/api/billing/invoices/${order.invoice_id}`" target="_blank" rel="noopener" class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">View invoice</a></div></div><details v-if="order.payments?.length" class="mt-3 text-xs"><summary class="cursor-pointer font-semibold text-blue-800">Payment history ({{ order.payments.length }})</summary><div class="mt-2 space-y-2"> <div v-for="payment in order.payments" :key="payment.id" class="rounded-lg bg-slate-50 px-3 py-2 text-slate-600"><p class="font-semibold capitalize text-slate-800">{{ payment.status }}<span v-if="payment.reference"> · Ref {{ payment.reference }}</span></p><p v-if="payment.submitted_at">Submitted {{ new Date(payment.submitted_at).toLocaleString() }}</p><p v-if="payment.failure_reason" class="text-red-700">{{ payment.failure_reason }}</p><p v-for="(refund, index) in payment.refunds" :key="index" class="text-amber-800">Refund {{ money(refund.amount, refund.currency) }} · {{ refund.reason }}<span v-if="refund.reference_number"> · Ref {{ refund.reference_number }}</span></p></div></div></details></article></div><p v-else class="px-5 py-8 text-center text-sm text-slate-500">No orders yet.</p></section>
+                <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <header class="border-b border-slate-100 px-5 py-5 sm:px-6">
+                        <h2 class="text-lg font-bold text-slate-950">Orders, payments &amp; invoices</h2>
+                        <p class="mt-1 text-sm text-slate-600">Receipts are reviewed manually before a plan or promotion is activated.</p>
+                    </header>
+                    <div v-if="data.orders.length" class="space-y-3 bg-slate-50/60 p-4 sm:p-5">
+                        <article v-for="order in data.orders" :key="order.id" class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                            <div class="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:p-5">
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Order</span>
+                                        <span class="break-all font-semibold text-slate-900">{{ order.order_number }}</span>
+                                        <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset" :class="orderStatusClass(order.status)">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />{{ orderStatusLabel(order.status) }}
+                                        </span>
+                                    </div>
+                                    <p class="mt-2 text-base font-semibold leading-6 text-slate-900">{{ order.items.map(item => item.name).join(', ') }}</p>
+                                    <p class="mt-1 text-xs text-slate-500">Placed {{ order.created_at ? new Date(order.created_at).toLocaleDateString() : '—' }}<span v-if="order.latest_payment_status"> · Latest payment: {{ orderStatusLabel(order.latest_payment_status) }}</span></p>
+                                </div>
+                                <div class="sm:min-w-40 sm:text-right">
+                                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Order total</p>
+                                    <p class="mt-1 text-xl font-bold tracking-tight text-[var(--brand-ink)]">{{ money(order.total_amount, order.currency) }}</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                                <details v-if="order.payments?.length" class="order-2 text-sm sm:order-1">
+                                    <summary class="w-fit cursor-pointer font-semibold text-blue-800 hover:text-blue-900">Payment history ({{ order.payments.length }})</summary>
+                                    <div class="mt-3 space-y-2 sm:max-w-2xl">
+                                        <div v-for="payment in order.payments" :key="payment.id" class="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-600">
+                                            <p class="font-semibold text-slate-800">{{ orderStatusLabel(payment.status) }}<span v-if="payment.reference"> · Ref {{ payment.reference }}</span></p>
+                                            <p v-if="payment.submitted_at" class="mt-1">Submitted {{ new Date(payment.submitted_at).toLocaleString() }}</p>
+                                            <p v-if="payment.failure_reason" class="mt-1 text-red-700">{{ payment.failure_reason }}</p>
+                                            <p v-for="(refund, index) in payment.refunds" :key="index" class="mt-1 text-amber-800">Refund {{ money(refund.amount, refund.currency) }} · {{ refund.reason }}<span v-if="refund.reference_number"> · Ref {{ refund.reference_number }}</span></p>
+                                        </div>
+                                    </div>
+                                </details>
+                                <div class="order-1 flex flex-col gap-2 sm:order-2 sm:flex-row sm:justify-end">
+                                    <button v-if="['pending_payment', 'payment_failed'].includes(order.status)" type="button" class="inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)]" @click="chooseOrder(order)"><i class="ti ti-upload" aria-hidden="true" />Submit transfer receipt</button>
+                                    <button v-if="['pending_payment', 'payment_failed'].includes(order.status)" type="button" :disabled="submitting" class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50" @click="cancelOrder(order)">Cancel order</button>
+                                    <a v-if="order.invoice_id" :href="`/api/billing/invoices/${order.invoice_id}`" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"><i class="ti ti-file-invoice" aria-hidden="true" />View invoice</a>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                    <div v-else class="px-5 py-12 text-center">
+                        <span class="mx-auto grid h-11 w-11 place-items-center rounded-full bg-slate-100 text-slate-500"><i class="ti ti-receipt text-xl" aria-hidden="true" /></span>
+                        <p class="mt-3 font-semibold text-slate-800">No orders yet</p>
+                        <p class="mt-1 text-sm text-slate-500">Your plan and promotion orders will appear here.</p>
+                    </div>
+                    <ConfirmationDialog :confirmation="confirmation" :busy="submitting" @confirm="resolveConfirmation(true)" @cancel="resolveConfirmation(false)" />
+                </section>
 
                 <section v-if="activeOrder" class="mt-6 rounded-xl border border-blue-200 bg-white p-5 shadow-sm">
                     <div class="flex flex-wrap items-start justify-between gap-4"><div><h2 class="font-bold text-slate-950">Submit transfer receipt</h2><p class="mt-1 text-sm text-slate-600">Order {{ activeOrder.order_number }} · {{ money(activeOrder.total_amount, activeOrder.currency) }}</p></div><button type="button" class="text-sm font-semibold text-slate-500 hover:text-slate-900" @click="activeOrder = null">Close</button></div>
@@ -162,6 +253,31 @@ onMounted(load);
                         <div class="sm:col-span-2"><button :disabled="submitting" class="rounded-lg bg-[var(--brand-primary)] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{{ submitting ? 'Submitting…' : 'Submit for review' }}</button></div>
                     </form>
                 </section>
+                <Teleport to="body">
+                    <div v-if="planConfirmation" class="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-5" @click.self="!submitting && (planConfirmation = null)" @keydown.esc="!submitting && (planConfirmation = null)">
+                        <section class="w-full max-w-lg rounded-t-2xl bg-white p-6 shadow-2xl sm:rounded-2xl sm:p-7" role="dialog" aria-modal="true" aria-labelledby="plan-confirmation-title" aria-describedby="plan-confirmation-description">
+                            <div class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-2xl text-blue-800"><i class="ti ti-receipt" aria-hidden="true" /></div>
+                            <h2 id="plan-confirmation-title" class="mt-4 text-center text-xl font-bold text-slate-950">Confirm plan selection</h2>
+                            <p id="plan-confirmation-description" class="mt-2 text-center text-sm leading-6 text-slate-600">Review the plan details before continuing. This creates an order; it does not charge you automatically.</p>
+                            <div class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                                <div class="flex flex-wrap items-start justify-between gap-3">
+                                    <div><h3 class="font-bold text-slate-900">{{ planConfirmation.name }}</h3><p class="mt-1 text-sm text-slate-600">{{ planConfirmation.description }}</p></div>
+                                    <p class="shrink-0 text-right text-lg font-bold text-[var(--brand-ink)]">{{ money(planConfirmation.price_amount, planConfirmation.currency) }}<span v-if="planConfirmation.billing_interval !== 'custom'" class="block text-xs font-medium text-slate-500">per {{ planConfirmation.billing_interval }}</span></p>
+                                </div>
+                                <ul class="mt-4 space-y-2 border-t border-slate-200 pt-4 text-sm text-slate-700">
+                                    <li v-for="feature in featureRows(planConfirmation)" :key="feature" class="flex items-start gap-2"><i class="ti ti-check mt-0.5 text-blue-700" aria-hidden="true" /><span>{{ feature }}</span></li>
+                                </ul>
+                                <p v-if="coupon.trim()" class="mt-4 border-t border-slate-200 pt-3 text-sm text-slate-600">Promotion code <strong class="text-slate-900">{{ coupon.trim() }}</strong> will be checked and applied if valid.</p>
+                            </div>
+                            <p class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm leading-5 text-amber-950">You’ll receive an unpaid order next. Follow the billing instructions and submit a transfer receipt; the plan activates after manual review.</p>
+                            <div v-if="error" class="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800" role="alert">{{ $t(error) }}</div>
+                            <footer class="mt-6 flex justify-end gap-3 border-t border-slate-100 pt-5">
+                                <button type="button" :disabled="submitting" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50" @click="planConfirmation = null">Cancel</button>
+                                <button type="button" :disabled="submitting" class="inline-flex items-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)] disabled:cursor-wait disabled:opacity-60" @click="confirmPlanOrder"><i :class="submitting ? 'ti ti-loader-2 animate-spin' : 'ti ti-arrow-right'" aria-hidden="true" />{{ submitting ? 'Creating order…' : 'Confirm and continue' }}</button>
+                            </footer>
+                        </section>
+                    </div>
+                </Teleport>
             </template>
         </div>
     </section>

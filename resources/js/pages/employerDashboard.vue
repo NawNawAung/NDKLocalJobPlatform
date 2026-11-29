@@ -1,6 +1,8 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
 import { apiErrorMessage, apiFieldErrors, isValidUrl } from '../formErrors.js';
+import ConfirmationDialog from '../components/ConfirmationDialog.vue';
+import { useConfirmation } from '../useConfirmation.js';
 
 const loading = ref(true);
 const saving = ref(false);
@@ -10,6 +12,7 @@ const profileEditing = ref(window.location.hash.includes('editProfile=1'));
 const dashboard = ref({ profile: {}, stats: {}, jobs: [], recent_applicants: [], upcoming_interviews: [] });
 const profileForm = reactive({ name: '', email: '', company_name: '', company_description: '', location: '', website_url: '', social_links: { linkedin: '', github: '', facebook: '', instagram: '', x: '' } });
 const profileFieldErrors = reactive({});
+const { confirmation, askConfirmation, resolveConfirmation } = useConfirmation();
 const jobs = computed(() => dashboard.value.jobs ?? []);
 
 function applyProfile(profile) { Object.assign(profileForm, profile, { social_links: { linkedin: '', github: '', facebook: '', instagram: '', x: '', ...(profile.social_links ?? {}) } }); }
@@ -61,6 +64,11 @@ async function saveProfile() {
 }
 
 async function requestVerification() {
+    if (!await askConfirmation({
+        title: 'Request company verification?',
+        message: 'Your company details will be sent to the platform team for review. You can continue managing your jobs while the request is pending.',
+        confirmLabel: 'Send verification request',
+    })) return;
     saving.value = true; error.value = ''; notice.value = '';
     try {
         const { data } = await window.axios.post('/api/employer/verification', {}, { authPromptContext: 'dashboard' });
@@ -71,6 +79,18 @@ async function requestVerification() {
 }
 
 async function updateJob(job, status) {
+    const action = status === 'closed' ? 'close' : status === 'paused' ? 'pause' : 'resume';
+    const descriptions = {
+        close: `“${job.title}” will stop accepting applications and will no longer appear as an active listing.`,
+        pause: `“${job.title}” will be hidden from job seekers until you resume it.`,
+        resume: `“${job.title}” will become visible and accept applications again.`,
+    };
+    if (!await askConfirmation({
+        title: `${action[0].toUpperCase()}${action.slice(1)} this job listing?`,
+        message: descriptions[action],
+        confirmLabel: `${action[0].toUpperCase()}${action.slice(1)} listing`,
+        danger: status === 'closed',
+    })) return;
     error.value = '';
     try {
         await window.axios.patch(`/api/employer/jobs/${job.id}`, { status }, { authPromptContext: 'dashboard' });
@@ -80,7 +100,12 @@ async function updateJob(job, status) {
 }
 
 async function deleteJob(job) {
-    if (!window.confirm(`Delete “${job.title}”? This hides the listing from job seekers.`)) return;
+    if (!await askConfirmation({
+        title: 'Delete this job listing?',
+        message: `“${job.title}” and its listing details will be removed from your dashboard. This cannot be undone.`,
+        confirmLabel: 'Delete listing',
+        danger: true,
+    })) return;
     try {
         await window.axios.delete(`/api/employer/jobs/${job.id}`);
         notice.value = 'Job listing removed.';
@@ -177,4 +202,5 @@ onMounted(loadDashboard);
             </template>
         </div>
     </section>
+    <ConfirmationDialog :confirmation="confirmation" :busy="saving" @confirm="resolveConfirmation(true)" @cancel="resolveConfirmation(false)" />
 </template>

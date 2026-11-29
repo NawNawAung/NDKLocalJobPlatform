@@ -1,6 +1,8 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import InterviewSchedulerModal from '../components/modal.vue';
+import ConfirmationDialog from '../components/ConfirmationDialog.vue';
+import { useConfirmation } from '../useConfirmation.js';
 
 const loading = ref(true);
 const error = ref('');
@@ -14,6 +16,7 @@ const statusFilter = ref('');
 const scheduleFor = ref(null);
 const scheduleSaving = ref(false);
 const scheduleError = ref('');
+const { confirmation, askConfirmation, resolveConfirmation } = useConfirmation();
 const downloadingApplication = ref(null);
 const statuses = ['submitted', 'reviewing', 'shortlisted', 'interview', 'offered', 'hired', 'rejected'];
 const updateStatuses = statuses.filter((status) => status !== 'submitted');
@@ -32,13 +35,28 @@ async function loadCandidates() {
     } finally { loading.value = false; }
 }
 
-async function updateStatus(application, status) {
+async function updateStatus(application, status, selectElement) {
+    const label = status.replaceAll('_', ' ');
+    const message = status === 'rejected'
+        ? `${application.candidate.name} will be marked as rejected for “${application.job_title}”. This updates the candidate's application status.`
+        : status === 'hired'
+            ? `${application.candidate.name} will be marked as hired for “${application.job_title}”.`
+            : `Move ${application.candidate.name} to “${label}” for “${application.job_title}”? This updates the candidate's application status.`;
+    if (!await askConfirmation({
+        title: `Move candidate to ${label}?`,
+        message,
+        confirmLabel: `Move to ${label}`,
+        danger: status === 'rejected',
+    })) {
+        selectElement.value = application.status;
+        return;
+    }
     error.value = '';
     try {
         await window.axios.patch(`/api/employer/applications/${application.id}`, { status }, { authPromptContext: 'applications' });
         application.status = status;
         notice.value = `Application moved to ${status.replaceAll('_', ' ')}.`;
-    } catch (exception) { if (exception.response?.status !== 401) error.value = exception.response?.data?.message ?? 'Could not update the application.'; }
+    } catch (exception) { selectElement.value = application.status; if (exception.response?.status !== 401) error.value = exception.response?.data?.message ?? 'Could not update the application.'; }
 }
 
 async function messageCandidate(application) {
@@ -53,6 +71,13 @@ async function messageCandidate(application) {
 async function reportCandidate(application) {
     const details = window.prompt('Briefly explain why this candidate account should be reviewed.');
     if (details === null) return;
+    if (!await askConfirmation({
+        title: 'Submit this candidate report?',
+        message: `Your report about ${application.candidate.name} will be sent to platform administrators for review.`,
+        details: details.trim() ? [`Details: ${details.trim()}`] : [],
+        confirmLabel: 'Submit report',
+        danger: true,
+    })) return;
     error.value = '';
     try {
         const { data } = await window.axios.post('/api/reports', { target_type: 'user', target_id: application.candidate.user_id, reason: 'other', details: details.trim() || null });
@@ -62,11 +87,25 @@ async function reportCandidate(application) {
 
 async function scheduleInterview(scheduleForm) {
     if (!scheduleFor.value) return;
+    const application = scheduleFor.value;
+    const details = [
+        `Candidate: ${application.candidate.name}`,
+        `Date and time: ${new Date(scheduleForm.interview_at).toLocaleString()}`,
+        `Type: ${scheduleForm.interview_type.replaceAll('_', ' ')}`,
+    ];
+    if (scheduleForm.meeting_url) details.push(`Meeting link: ${scheduleForm.meeting_url}`);
+    if (scheduleForm.notes) details.push(`Notes: ${scheduleForm.notes}`);
+    if (!await askConfirmation({
+        title: 'Schedule this interview?',
+        message: 'The candidate will receive an in-platform notification with these interview details.',
+        details,
+        confirmLabel: 'Schedule interview',
+    })) return;
     scheduleError.value = '';
     scheduleSaving.value = true;
     try {
-        await window.axios.post(`/api/employer/applications/${scheduleFor.value.id}/interviews`, scheduleForm, { authPromptContext: 'applications' });
-        scheduleFor.value.status = 'interview';
+        await window.axios.post(`/api/employer/applications/${application.id}/interviews`, scheduleForm, { authPromptContext: 'applications' });
+        application.status = 'interview';
         notice.value = 'Interview scheduled and candidate status updated.';
         scheduleFor.value = null;
     } catch (exception) {
@@ -117,7 +156,7 @@ onUnmounted(() => clearTimeout(searchTimer));
             <div v-if="loading" class="rounded-xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">Loading applicants…</div>
             <div v-else-if="applications.length" class="space-y-4">
                 <article v-for="application in applications" :key="application.id" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                    <div class="flex flex-wrap items-start justify-between gap-4"><div class="flex min-w-0 gap-3"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-blue-100 text-lg font-bold text-blue-900">{{ application.candidate.name?.slice(0, 1)?.toUpperCase() || '?' }}</span><div class="min-w-0"><h2 class="truncate text-lg font-bold text-slate-900">{{ application.candidate.name }}</h2><p class="mt-0.5 text-sm text-slate-700">{{ application.candidate.title || 'Professional title not provided' }}</p><p class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500"><span class="inline-flex items-center gap-1"><i class="ti ti-briefcase" aria-hidden="true"/>{{ application.job_title }}</span><span class="inline-flex items-center gap-1"><i class="ti ti-map-pin" aria-hidden="true"/>{{ application.candidate.location || 'Location not provided' }}</span><span v-if="application.candidate.experience !== null" class="inline-flex items-center gap-1"><i class="ti ti-chart-bar" aria-hidden="true"/>{{ application.candidate.experience }} years experience</span></p><p class="mt-1 inline-flex items-center gap-1 text-xs text-slate-500"><i class="ti ti-calendar-event" aria-hidden="true"/>Applied {{ application.submitted_at ? new Date(application.submitted_at).toLocaleDateString() : '—' }}</p></div></div><label class="text-xs font-semibold text-slate-500">Application stage<select :value="application.status" class="mt-1 block rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-sm font-semibold capitalize text-slate-800 focus:border-blue-500 focus:ring-4 focus:ring-blue-100" @change="updateStatus(application, $event.target.value)"><option v-for="status in updateStatuses" :key="status" :value="status">{{ status.replaceAll('_', ' ') }}</option></select></label></div>
+                    <div class="flex flex-wrap items-start justify-between gap-4"><div class="flex min-w-0 gap-3"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-blue-100 text-lg font-bold text-blue-900">{{ application.candidate.name?.slice(0, 1)?.toUpperCase() || '?' }}</span><div class="min-w-0"><h2 class="truncate text-lg font-bold text-slate-900">{{ application.candidate.name }}</h2><p class="mt-0.5 text-sm text-slate-700">{{ application.candidate.title || 'Professional title not provided' }}</p><p class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500"><span class="inline-flex items-center gap-1"><i class="ti ti-briefcase" aria-hidden="true"/>{{ application.job_title }}</span><span class="inline-flex items-center gap-1"><i class="ti ti-map-pin" aria-hidden="true"/>{{ application.candidate.location || 'Location not provided' }}</span><span v-if="application.candidate.experience !== null" class="inline-flex items-center gap-1"><i class="ti ti-chart-bar" aria-hidden="true"/>{{ application.candidate.experience }} years experience</span></p><p class="mt-1 inline-flex items-center gap-1 text-xs text-slate-500"><i class="ti ti-calendar-event" aria-hidden="true"/>Applied {{ application.submitted_at ? new Date(application.submitted_at).toLocaleDateString() : '—' }}</p></div></div><label class="text-xs font-semibold text-slate-500">Application stage<select :value="application.status" class="mt-1 block rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-sm font-semibold capitalize text-slate-800 focus:border-blue-500 focus:ring-4 focus:ring-blue-100" @change="updateStatus(application, $event.target.value, $event.target)"><option v-for="status in updateStatuses" :key="status" :value="status">{{ status.replaceAll('_', ' ') }}</option></select></label></div>
                     <div v-if="application.candidate.skills?.length" class="mt-4 flex flex-wrap gap-2"><span v-for="skill in application.candidate.skills" :key="skill" class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"><i class="ti ti-tools" aria-hidden="true"/>{{ skill }}</span></div><p v-if="application.cover_letter" class="mt-4 whitespace-pre-line rounded-lg bg-slate-50 p-3 text-sm leading-6 text-slate-700">{{ application.cover_letter }}</p>
                     <div v-if="application.candidate.portfolio_url || Object.values(application.candidate.social_links ?? {}).some(Boolean)" class="mt-3 flex flex-wrap gap-3 text-sm"><a v-if="application.candidate.portfolio_url" :href="application.candidate.portfolio_url" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-800 hover:underline">Portfolio</a><template v-for="(url, platform) in application.candidate.social_links" :key="platform"><a v-if="url" :href="url" target="_blank" rel="noopener noreferrer" class="font-medium capitalize text-blue-800 hover:underline">{{ platform === 'x' ? 'X' : platform }}</a></template></div>
                     <div class="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4"><button v-if="application.candidate.has_cv" type="button" :disabled="downloadingApplication === application.id" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50" @click="downloadCandidateCv(application)"><i :class="downloadingApplication === application.id ? 'ti ti-loader-2 animate-spin' : 'ti ti-download'" aria-hidden="true"/>{{ downloadingApplication === application.id ? 'Downloading…' : 'Download CV' }}</button><span v-else class="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-500"><i class="ti ti-file-off" aria-hidden="true"/>No CV provided</span><button type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 px-3 py-2 text-sm font-semibold text-blue-900 hover:bg-blue-50" @click="messageCandidate(application)"><i class="ti ti-message" aria-hidden="true"/>Message candidate</button><button type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-[var(--brand-primary)] px-3 py-2 text-sm font-semibold text-white hover:bg-[var(--brand-primary-hover)]" @click="openScheduler(application)"><i class="ti ti-calendar-plus" aria-hidden="true"/>Schedule interview</button><button type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-50" @click="reportCandidate(application)"><i class="ti ti-flag" aria-hidden="true"/>Report account</button></div>
@@ -127,6 +166,7 @@ onUnmounted(() => clearTimeout(searchTimer));
         </div>
 
         <InterviewSchedulerModal :open="Boolean(scheduleFor)" :candidate-name="scheduleFor?.candidate.name ?? ''" :saving="scheduleSaving" :error-message="scheduleError" @close="scheduleFor = null" @submit="scheduleInterview" />
+        <ConfirmationDialog :confirmation="confirmation" :busy="loading" @confirm="resolveConfirmation(true)" @cancel="resolveConfirmation(false)" />
     </section>
 </template>
 

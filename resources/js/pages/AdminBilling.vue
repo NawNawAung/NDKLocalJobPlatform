@@ -1,5 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue';
+import ConfirmationDialog from '../components/ConfirmationDialog.vue';
+import { useConfirmation } from '../useConfirmation.js';
 
 const payments = ref([]);
 const loading = ref(true);
@@ -12,6 +14,7 @@ const refundReasons = ref({});
 const search = ref('');
 const statusFilter = ref('');
 const pagination = ref(null);
+const { confirmation, askConfirmation, resolveConfirmation } = useConfirmation();
 
 function money(amount, currency) { return `${new Intl.NumberFormat('en-US').format(amount ?? 0)} ${currency ?? 'MMK'}`; }
 async function load(page = 1) {
@@ -26,6 +29,15 @@ async function load(page = 1) {
 }
 function filterPayments() { load(1); }
 async function review(payment, decision) {
+    const approved = decision === 'approve';
+    if (!await askConfirmation({
+        title: approved ? 'Approve this payment?' : 'Reject this payment?',
+        message: approved
+            ? `Approve the submitted payment for ${money(payment.amount, payment.currency)}? This will activate the related order or plan.`
+            : `Reject the submitted payment for ${money(payment.amount, payment.currency)}? The employer will need to submit a valid payment before the order can proceed.`,
+        confirmLabel: approved ? 'Approve payment' : 'Reject payment',
+        danger: !approved,
+    })) return;
     savingId.value = payment.id; error.value = ''; notice.value = '';
     try {
         const { data } = await window.axios.patch(`/api/admin/billing/payments/${payment.id}/review`, { decision, notes: reviewNotes.value[payment.id] || undefined });
@@ -37,7 +49,13 @@ async function refund(payment) {
     const amount = Number(refundAmounts.value[payment.id]);
     const reason = refundReasons.value[payment.id]?.trim();
     if (!amount || !reason) { error.value = 'Enter a refund amount and reason.'; return; }
-    if (!window.confirm('Confirm the refund has been transferred back outside the platform before recording it?')) return;
+    if (!await askConfirmation({
+        title: 'Record this refund?',
+        message: `Confirm that ${money(amount, payment.currency)} has already been transferred back to the customer outside the platform. This only records the refund in the system; it does not transfer funds.`,
+        details: [`Reason: ${reason}`],
+        confirmLabel: 'Record refund',
+        danger: true,
+    })) return;
     savingId.value = payment.id; error.value = ''; notice.value = '';
     try {
         const { data } = await window.axios.post(`/api/admin/billing/payments/${payment.id}/refunds`, { amount, reason });
@@ -64,5 +82,6 @@ onMounted(() => load(1));
         </article></div>
         <div v-else class="rounded-xl border border-slate-200 bg-white px-6 py-14 text-center"><i class="ti ti-receipt text-4xl text-slate-300" aria-hidden="true"/><h2 class="mt-3 font-semibold text-slate-900">No payment submissions</h2><p class="mt-1 text-sm text-slate-600">Submitted bank transfer receipts will appear here for review.</p></div>
         <nav v-if="pagination && pagination.last_page > 1" class="mt-5 flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm"><span class="text-slate-600">Page {{ pagination.current_page }} of {{ pagination.last_page }} · {{ pagination.total }} payments</span><div class="flex gap-2"><button type="button" :disabled="!pagination.prev_page_url || loading" class="rounded-lg border border-slate-300 px-3 py-2 font-semibold text-slate-700 disabled:opacity-40" @click="load(pagination.current_page - 1)">Previous</button><button type="button" :disabled="!pagination.next_page_url || loading" class="rounded-lg border border-slate-300 px-3 py-2 font-semibold text-slate-700 disabled:opacity-40" @click="load(pagination.current_page + 1)">Next</button></div></nav>
+        <ConfirmationDialog :confirmation="confirmation" :busy="savingId !== null" @confirm="resolveConfirmation(true)" @cancel="resolveConfirmation(false)" />
     </div></section>
 </template>

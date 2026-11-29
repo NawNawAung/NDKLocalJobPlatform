@@ -1,6 +1,8 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { apiErrorMessage, apiFieldErrors } from '../formErrors.js';
+import ConfirmationDialog from '../components/ConfirmationDialog.vue';
+import { useConfirmation } from '../useConfirmation.js';
 
 const saving = ref(false);
 const error = ref('');
@@ -9,6 +11,7 @@ const categories = ref([]);
 const categoriesLoading = ref(true);
 const upgradeRequired = ref(false);
 const fieldErrors = reactive({});
+const { confirmation, askConfirmation, resolveConfirmation } = useConfirmation();
 const jobDraft = window.__employerJobDraft ?? null;
 const editingId = ref(jobDraft?.id ?? null);
 const bootstrap = window.__AUTH_BOOTSTRAP__ ?? {};
@@ -47,7 +50,6 @@ async function loadCategories() {
 }
 
 async function publishJob() {
-    saving.value = true;
     error.value = '';
     notice.value = '';
     upgradeRequired.value = false;
@@ -79,11 +81,20 @@ async function publishJob() {
     }
     for (const key of ['salary_min', 'salary_max']) payload[key] = payload[key] === '' ? null : Number(payload[key]);
     if (payload.salary_min != null && payload.salary_max != null && payload.salary_max < payload.salary_min) {
-        saving.value = false;
         fieldErrors.salary_max = ['Maximum salary cannot be less than minimum salary.'];
         return;
     }
     for (const key of ['experience_level', 'application_deadline', 'requirements']) if (!payload[key]) payload[key] = null;
+    const location = remoteOnly.value ? 'Remote' : `${townships.value.find((township) => String(township.id) === form.township_id)?.name ?? ''}, ${regions.find((region) => String(region.id) === form.region_id)?.name ?? ''}`;
+    if (!await askConfirmation({
+        title: editingId.value ? 'Save changes to this job?' : 'Publish this job listing?',
+        message: editingId.value
+            ? `The public listing for “${form.title}” will be updated.`
+            : `“${form.title}” will be published and visible to job seekers, who can apply for the role.`,
+        details: [`Location: ${location}`, `Work mode: ${form.work_modes.map((mode) => mode.replaceAll('_', ' ')).join(', ')}`],
+        confirmLabel: editingId.value ? 'Save listing' : 'Publish listing',
+    })) return;
+    saving.value = true;
     try {
         const { data } = editingId.value
             ? await window.axios.patch(`/api/employer/jobs/${editingId.value}`, payload)
@@ -125,6 +136,7 @@ onMounted(loadCategories);
             </form>
         </div>
     </section>
+    <ConfirmationDialog :confirmation="confirmation" :busy="saving" @confirm="resolveConfirmation(true)" @cancel="resolveConfirmation(false)" />
 </template>
 
 <style scoped>

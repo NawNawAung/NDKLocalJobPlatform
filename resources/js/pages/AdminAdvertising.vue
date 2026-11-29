@@ -1,5 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue';
+import ConfirmationDialog from '../components/ConfirmationDialog.vue';
+import { useConfirmation } from '../useConfirmation.js';
 
 const campaigns = ref([]);
 const products = ref([]);
@@ -21,6 +23,7 @@ const search = ref('');
 const statusFilter = ref('');
 const error = ref('');
 const notice = ref('');
+const { confirmation, askConfirmation, resolveConfirmation } = useConfirmation();
 
 function toLocalDateTime(value) {
     if (!value) return '';
@@ -40,6 +43,7 @@ async function load(page = 1) {
         pagination.value = data.campaigns;
         campaigns.value = (data.campaigns?.data ?? []).map(campaign => ({
             ...campaign,
+            initial_status: campaign.status,
             starts_at_input: toLocalDateTime(campaign.starts_at),
             ends_at_input: toLocalDateTime(campaign.ends_at),
             impression_limit_input: campaign.impression_limit ?? '',
@@ -72,6 +76,7 @@ async function loadExternalAds(page = 1) {
         externalPagination.value = data.advertisements;
         externalAds.value = (data.advertisements?.data ?? []).map(ad => ({
             ...ad,
+            initial_status: ad.status,
             starts_at_input: toLocalDateTime(ad.starts_at),
             ends_at_input: toLocalDateTime(ad.ends_at),
         }));
@@ -100,6 +105,15 @@ async function createExternalAd() {
 }
 
 async function recordExternalPayment(ad, status = 'paid') {
+    if (!await askConfirmation({
+        title: status === 'paid' ? 'Record payment received?' : 'Record this payment as failed?',
+        message: status === 'paid'
+            ? `Record ${ad.price_amount} ${ad.currency} as received for “${ad.campaign_name}”. This updates the campaign's payment record.`
+            : `Mark the payment for “${ad.campaign_name}” as failed. This records the payment result; it does not initiate a charge.`,
+        details: paymentReferences.value[ad.id] ? [`Reference: ${paymentReferences.value[ad.id]}`] : [],
+        confirmLabel: status === 'paid' ? 'Record payment' : 'Record failure',
+        danger: status !== 'paid',
+    })) return;
     saving.value = `external-payment-${ad.id}`; error.value = ''; notice.value = '';
     try {
         const { data } = await window.axios.post(`/api/admin/advertising/external/${ad.id}/payments`, { status, reference_number: paymentReferences.value[ad.id] || undefined });
@@ -110,6 +124,15 @@ async function recordExternalPayment(ad, status = 'paid') {
 }
 
 async function saveExternalAd(ad) {
+    if (ad.status !== ad.initial_status && !await askConfirmation({
+        title: `${ad.status === 'active' ? 'Activate' : ad.status === 'cancelled' ? 'Cancel' : 'Change status of'} this external campaign?`,
+        message: `“${ad.campaign_name}” will change from ${ad.initial_status} to ${ad.status}.`,
+        confirmLabel: `Set ${ad.status} status`,
+        danger: ad.status === 'cancelled',
+    })) {
+        ad.status = ad.initial_status;
+        return;
+    }
     saving.value = `external-${ad.id}`; error.value = ''; notice.value = '';
     try {
         const { data } = await window.axios.patch(`/api/admin/advertising/external/${ad.id}`, { status: ad.status, starts_at: ad.starts_at_input || null, ends_at: ad.ends_at_input });
@@ -142,6 +165,15 @@ async function createJobProduct() {
 
 async function saveCampaign(campaign) {
     const key = `${campaign.kind}-${campaign.id}`;
+    if (campaign.status !== campaign.initial_status && !await askConfirmation({
+        title: `${campaign.status === 'active' ? 'Activate' : campaign.status === 'cancelled' ? 'Cancel' : 'Change status of'} this promotion?`,
+        message: `The promotion for “${campaign.company}${campaign.kind === 'job' ? ` · ${campaign.target}` : ''}” will change from ${campaign.initial_status} to ${campaign.status}.`,
+        confirmLabel: `Set ${campaign.status} status`,
+        danger: campaign.status === 'cancelled',
+    })) {
+        campaign.status = campaign.initial_status;
+        return;
+    }
     saving.value = key; error.value = ''; notice.value = '';
     try {
         const payload = {
@@ -296,5 +328,6 @@ onMounted(() => load());
                 <footer v-if="pagination?.last_page > 1" class="flex items-center justify-between border-t border-slate-100 px-4 py-3"><span class="text-xs text-slate-500">{{ $t('Page') }} {{ pagination.current_page }}/{{ pagination.last_page }} · {{ pagination.total }}</span><div class="flex gap-2"><button type="button" :disabled="!pagination.prev_page_url || loading" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold disabled:opacity-40" @click="load(pagination.current_page - 1)">{{ $t('Previous') }}</button><button type="button" :disabled="!pagination.next_page_url || loading" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold disabled:opacity-40" @click="load(pagination.current_page + 1)">{{ $t('Next') }}</button></div></footer>
             </section>
         </div>
+        <ConfirmationDialog :confirmation="confirmation" :busy="saving !== ''" @confirm="resolveConfirmation(true)" @cancel="resolveConfirmation(false)" />
     </section>
 </template>
