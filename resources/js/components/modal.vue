@@ -37,7 +37,7 @@ function submit() {
                     <button type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" :aria-label="$t('Close scheduler')" @click="emit('close')"><i class="ti ti-x text-lg" aria-hidden="true"/></button>
                 </header>
 
-                <form class="mt-6" @submit.prevent="submit">
+                <form novalidate class="mt-6" @submit.prevent="submit">
                     <fieldset>
                         <legend class="text-xs font-bold uppercase tracking-wide text-slate-700">{{ $t('Interview type') }}</legend>
                         <div class="mt-2 grid grid-cols-3 gap-1 rounded-lg bg-blue-50 p-1">

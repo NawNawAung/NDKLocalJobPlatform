@@ -105,7 +105,7 @@ onMounted(loadCategories);
     <section class="min-h-[70vh] bg-slate-50 px-4 py-8 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-3xl">
             <div class="mb-6"><a href="/#dashboard" class="inline-flex items-center gap-1 text-sm font-semibold text-[var(--brand-primary)] hover:underline"><i class="ti ti-arrow-left" aria-hidden="true" /> {{ $t('Employer dashboard') }}</a><p class="mt-5 text-sm font-semibold text-[var(--brand-primary)]">{{ $t('Hiring') }}</p><h1 class="mt-1 text-3xl font-bold tracking-tight text-[var(--brand-ink)]">{{ editingId ? $t('Edit job listing') : $t('Post a job') }}</h1><p class="mt-2 text-sm leading-6 text-slate-600">{{ $t('Share a clear description and requirements. Your published listing will be visible in job search.') }}</p></div>
-            <form class="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8" @submit.prevent="publishJob">
+            <form novalidate class="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8" @submit.prevent="publishJob">
                 <p v-if="error" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{{ $t(error) }}</p>
                 <div v-if="upgradeRequired" class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950"><p class="font-semibold">{{ $t('Your plan has reached its active job limit.') }}</p><a href="/#billing" class="mt-2 inline-flex font-semibold text-blue-800 underline">{{ $t('View plans and billing') }}</a></div>
                 <div class="grid gap-5 sm:grid-cols-2">

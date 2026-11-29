@@ -31,7 +31,7 @@ function errorFor(field) {
                 <h2 class="mt-2 text-3xl font-bold tracking-tight text-[var(--brand-ink)]">{{ bootstrap.adminLogin ? $t('Administrator sign in') : $t('Sign in to your account') }}</h2>
                 <p class="mt-2 text-sm text-slate-600">{{ bootstrap.adminLogin ? $t('Use an administrator account provisioned by a platform operator.') : $t('Enter the email and password associated with your account.') }}</p>
 
-                <form :action="bootstrap.adminLogin ? '/admin/login' : '/login'" method="post" class="mt-8 space-y-5">
+                <form :action="bootstrap.adminLogin ? '/admin/login' : '/login'" method="post" novalidate class="mt-8 space-y-5">
                     <input type="hidden" name="_token" :value="bootstrap.csrfToken">
 
                     <div>

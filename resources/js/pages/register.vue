@@ -61,7 +61,7 @@ function regionLabel(region) {
                 <p class="mt-2 text-sm text-slate-600">{{ $t('Sign up to find opportunities or hire talent across Myanmar.') }}</p>
             </div>
 
-            <form action="/register" method="post" class="grid gap-x-5 gap-y-5 sm:grid-cols-2" @submit="validateRegistration">
+            <form action="/register" method="post" novalidate class="grid gap-x-5 gap-y-5 sm:grid-cols-2" @submit="validateRegistration">
                 <input type="hidden" name="_token" :value="bootstrap.csrfToken">
                 <fieldset class="sm:col-span-2">
                     <legend class="mb-2 block text-sm font-semibold text-slate-700">{{ $t('Account type') }}</legend>
