@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { apiErrorMessage } from './formErrors.js';
 import { requestAuthentication } from './authPrompt.js';
 import { showNotification } from './notifications.js';
 window.axios = axios;
@@ -20,7 +21,7 @@ window.axios.interceptors.response.use(
             const validationErrors = Object.values(error.response?.data?.errors ?? {}).flat();
             const message = validationErrors.length
                 ? validationErrors.join(' ')
-                : error.response?.data?.message ?? (error.response ? 'Something went wrong. Please try again.' : 'Unable to reach the server. Check your connection.');
+                : apiErrorMessage(error);
             showNotification('error', message);
         }
         return Promise.reject(error);

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
+import { apiErrorMessage, apiFieldErrors, isValidUrl } from '../formErrors.js';
 
 const loading = ref(true);
 const saving = ref(false);
@@ -8,6 +9,7 @@ const notice = ref('');
 const profileEditing = ref(window.location.hash.includes('editProfile=1'));
 const dashboard = ref({ profile: {}, stats: {}, jobs: [], recent_applicants: [], upcoming_interviews: [] });
 const profileForm = reactive({ name: '', email: '', company_name: '', company_description: '', location: '', website_url: '', social_links: { linkedin: '', github: '', facebook: '', instagram: '', x: '' } });
+const profileFieldErrors = reactive({});
 const jobs = computed(() => dashboard.value.jobs ?? []);
 
 function applyProfile(profile) { Object.assign(profileForm, profile, { social_links: { linkedin: '', github: '', facebook: '', instagram: '', x: '', ...(profile.social_links ?? {}) } }); }
@@ -35,15 +37,26 @@ async function saveProfile() {
     saving.value = true;
     error.value = '';
     notice.value = '';
+    Object.keys(profileFieldErrors).forEach((key) => delete profileFieldErrors[key]);
+    if (!profileForm.name.trim()) profileFieldErrors.name = ['Please enter your name.'];
+    if (!profileForm.company_name.trim()) profileFieldErrors.company_name = ['Please enter your company name.'];
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileForm.email.trim())) profileFieldErrors.email = ['Enter a valid email address, such as name@company.com.'];
+    if (profileForm.website_url && !isValidUrl(profileForm.website_url)) profileFieldErrors.website_url = ['Enter a valid website URL beginning with http:// or https://.'];
+    if (Object.keys(profileFieldErrors).length) {
+        saving.value = false;
+        error.value = 'Please review the highlighted fields.';
+        return;
+    }
     try {
         await window.axios.patch('/api/employer/profile', profileForm, { authPromptContext: 'dashboard' });
         dashboard.value.profile = { ...profileForm, social_links: { ...profileForm.social_links }, is_verified: dashboard.value.profile.is_verified };
         profileEditing.value = false;
         notice.value = 'Company profile saved.';
     } catch (exception) {
-        if (exception.response?.status !== 401) error.value = exception.response?.data?.errors
-            ? Object.values(exception.response.data.errors).flat().join(' ')
-            : exception.response?.data?.message ?? 'Could not save your company profile.';
+        if (exception.response?.status !== 401) {
+            Object.assign(profileFieldErrors, apiFieldErrors(exception));
+            error.value = apiErrorMessage(exception, 'Unable to save your company profile. Please try again.');
+        }
     } finally { saving.value = false; }
 }
 
@@ -140,11 +153,11 @@ onMounted(loadDashboard);
                         <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
                             <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div><h2 class="font-bold text-slate-900">Company profile</h2><p class="mt-0.5 text-sm text-slate-500">Information job seekers see.</p></div><button type="button" class="text-sm font-semibold text-[var(--brand-primary)] hover:underline" @click="profileEditing = !profileEditing">{{ profileEditing ? 'Cancel' : 'Edit' }}</button></div>
                             <form v-if="profileEditing" class="space-y-3 p-5" @submit.prevent="saveProfile">
-                                <label class="block text-xs font-semibold text-slate-700">Contact name<input v-model="profileForm.name" required maxlength="255" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 px-3.5"></label>
-                                <label class="block text-xs font-semibold text-slate-700">Contact email<input v-model="profileForm.email" required type="email" maxlength="255" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 px-3.5"></label>
-                                <label class="block text-xs font-semibold text-slate-700">Company name<input v-model="profileForm.company_name" required maxlength="255" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 px-3.5"></label>
+                                <label class="block text-xs font-semibold text-slate-700">Contact name<input v-model="profileForm.name" required maxlength="255" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 px-3.5" :class="{ 'field-invalid': profileFieldErrors.name }" :aria-invalid="Boolean(profileFieldErrors.name)" @input="delete profileFieldErrors.name"><span v-if="profileFieldErrors.name" class="field-error">{{ profileFieldErrors.name[0] }}</span></label>
+                                <label class="block text-xs font-semibold text-slate-700">Contact email<input v-model="profileForm.email" required type="email" maxlength="255" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 px-3.5" :class="{ 'field-invalid': profileFieldErrors.email }" :aria-invalid="Boolean(profileFieldErrors.email)" @input="delete profileFieldErrors.email"><span v-if="profileFieldErrors.email" class="field-error">{{ profileFieldErrors.email[0] }}</span></label>
+                                <label class="block text-xs font-semibold text-slate-700">Company name<input v-model="profileForm.company_name" required maxlength="255" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 px-3.5" :class="{ 'field-invalid': profileFieldErrors.company_name }" :aria-invalid="Boolean(profileFieldErrors.company_name)" @input="delete profileFieldErrors.company_name"><span v-if="profileFieldErrors.company_name" class="field-error">{{ profileFieldErrors.company_name[0] }}</span></label>
                                 <label class="block text-xs font-semibold text-slate-700">Company location<input v-model="profileForm.location" maxlength="255" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 px-3.5"></label>
-                                <label class="block text-xs font-semibold text-slate-700">Company website<input v-model="profileForm.website_url" type="url" maxlength="2048" placeholder="https://example.com" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 px-3.5"></label>
+                                <label class="block text-xs font-semibold text-slate-700">Company website<input v-model="profileForm.website_url" type="url" maxlength="2048" placeholder="https://example.com" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 px-3.5" :class="{ 'field-invalid': profileFieldErrors.website_url }" :aria-invalid="Boolean(profileFieldErrors.website_url)" @input="delete profileFieldErrors.website_url"><span v-if="profileFieldErrors.website_url" class="field-error">{{ profileFieldErrors.website_url[0] }}</span></label>
                                 <label class="block text-xs font-semibold text-slate-700">Company description<textarea v-model="profileForm.company_description" rows="3" maxlength="5000" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 px-3.5" /></label>
                                 <fieldset class="space-y-3 border-t border-slate-100 pt-3"><legend class="text-xs font-semibold text-slate-700">Social profiles <span class="font-normal text-slate-500">(optional)</span></legend><label v-for="platform in ['linkedin', 'github', 'facebook', 'instagram', 'x']" :key="platform" class="block text-xs font-medium capitalize text-slate-600">{{ platform === 'x' ? 'X' : platform }}<input v-model="profileForm.social_links[platform]" type="url" maxlength="2048" :placeholder="'https://' + (platform === 'x' ? 'x.com' : platform + '.com') + '/your-company'" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 px-3.5 py-3"></label></fieldset>
                                 <button :disabled="saving" class="w-full rounded-lg bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{{ saving ? 'Saving…' : 'Save profile' }}</button>

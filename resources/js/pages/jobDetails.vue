@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { requestAuthentication } from '../authPrompt.js';
 import { showNotification } from '../notifications.js';
+import { apiErrorMessage, apiFieldErrors } from '../formErrors.js';
 
 const bootstrap = window.__AUTH_BOOTSTRAP__ ?? {};
 const authenticated = Boolean(bootstrap.authenticated);
@@ -100,6 +101,11 @@ async function submitApplication() {
     if (!job.value || !canApply.value || submitting.value || hasApplied.value) return;
     error.value = '';
     notice.value = '';
+    if (!hasResume.value && !cvFile.value) {
+        error.value = 'Please upload a resume or add a resume to your profile before applying.';
+        document.querySelector('[data-application-form]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
     submitting.value = true;
     const payload = new FormData();
     if (coverLetter.value.trim()) payload.append('cover_letter', coverLetter.value.trim());
@@ -110,9 +116,7 @@ async function submitApplication() {
         applicationStatus.value = data.application.status;
     } catch (exception) {
         if (exception.response?.status !== 401) {
-            error.value = exception.response?.data?.errors
-                ? Object.values(exception.response.data.errors).flat().join(' ')
-                : exception.response?.data?.message ?? 'Your application could not be submitted. Please try again.';
+            error.value = apiErrorMessage(exception, 'Unable to submit your application. Please try again.');
         }
     } finally { submitting.value = false; }
 }
@@ -200,8 +204,8 @@ async function submitReport() {
             requestAuthentication('report');
             return;
         }
-        const validation = exception.response?.data?.errors;
-        reportError.value = validation ? Object.values(validation).flat().join(' ') : exception.response?.data?.message ?? 'Could not submit this report.';
+        const validation = apiFieldErrors(exception);
+        reportError.value = Object.values(validation).flat()[0] || apiErrorMessage(exception, 'Unable to submit this report. Please try again.');
     } finally { reporting.value = false; }
 }
 
@@ -266,7 +270,7 @@ onUnmounted(() => { window.removeEventListener('hashchange', onHashChange); wind
                             <div v-if="!authenticated" class="mt-5 rounded-lg bg-blue-50 p-4 text-sm text-blue-950">{{ $t('Create an account to submit an application. You can continue browsing jobs without one.') }}</div>
                             <div v-else-if="role !== 'job_seeker'" class="mt-5 rounded-lg bg-slate-100 p-4 text-sm text-slate-700">This account is registered as an employer and cannot apply for jobs.</div>
                             <div v-else-if="hasApplied" class="mt-5 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-900">Your application has been received. You can follow its status from your profile.</div>
-                            <form v-else class="mt-5 space-y-4" @submit.prevent="submitApplication"><p v-if="error" class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{{ $t(error) }}</p><p v-if="notice" class="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{{ $t(notice) }}</p><div v-if="hasResume" class="rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-950"><i class="ti ti-file-check mr-1" aria-hidden="true"/>Your profile CV will be attached{{ resumeName ? ` (${resumeName})` : '' }}. Upload a new file below to use a different CV.</div><label class="block"><span class="mb-1.5 block text-sm font-semibold text-slate-700">Cover letter <span class="font-normal text-slate-500">(optional)</span></span><textarea v-model="coverLetter" rows="5" maxlength="5000" placeholder="Briefly explain your interest and relevant experience." class="w-full rounded-lg border border-slate-300 px-3.5 py-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"/></label><label class="block"><span class="mb-1.5 block text-sm font-semibold text-slate-700">CV or resume <span class="font-normal text-slate-500">(optional if your profile has one)</span></span><input type="file" accept=".pdf,.doc,.docx" class="block w-full rounded-lg border border-slate-300 p-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-blue-900 px-3.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100" @change="handleCv"><span class="mt-1 block text-xs text-slate-500">PDF, DOC, or DOCX · up to 10 MB</span></label><button type="submit" :disabled="submitting" class="inline-flex items-center gap-2 rounded-lg bg-[var(--brand-primary)] px-5 py-3 text-sm font-semibold text-white hover:bg-[var(--brand-primary-hover)] disabled:cursor-wait disabled:opacity-60"><i :class="submitting ? 'ti ti-loader-2 animate-spin' : 'ti ti-send'" aria-hidden="true"/>{{ submitting ? 'Submitting…' : 'Submit application' }}</button></form>
+                            <form v-else class="mt-5 space-y-4" data-application-form @submit.prevent="submitApplication"><p v-if="error" class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{{ $t(error) }}</p><p v-if="notice" class="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{{ $t(notice) }}</p><div v-if="hasResume" class="rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-950"><i class="ti ti-file-check mr-1" aria-hidden="true"/>Your profile CV will be attached{{ resumeName ? ` (${resumeName})` : '' }}. Upload a new file below to use a different CV.</div><label class="block"><span class="mb-1.5 block text-sm font-semibold text-slate-700">Cover letter <span class="font-normal text-slate-500">(optional)</span></span><textarea v-model="coverLetter" rows="5" maxlength="5000" placeholder="Briefly explain your interest and relevant experience." class="w-full rounded-lg border border-slate-300 px-3.5 py-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"/></label><label class="block"><span class="mb-1.5 block text-sm font-semibold text-slate-700">CV or resume <span class="font-normal text-slate-500">(optional if your profile has one)</span></span><input type="file" accept=".pdf,.doc,.docx" class="block w-full rounded-lg border border-slate-300 p-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-blue-900 px-3.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100" @change="handleCv"><span class="mt-1 block text-xs text-slate-500">PDF, DOC, or DOCX · up to 10 MB</span></label><button type="submit" :disabled="submitting" class="inline-flex items-center gap-2 rounded-lg bg-[var(--brand-primary)] px-5 py-3 text-sm font-semibold text-white hover:bg-[var(--brand-primary-hover)] disabled:cursor-wait disabled:opacity-60"><i :class="submitting ? 'ti ti-loader-2 animate-spin' : 'ti ti-send'" aria-hidden="true"/>{{ submitting ? 'Submitting…' : 'Submit application' }}</button></form>
                         </article>
                     </div>
 

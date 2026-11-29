@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { locale, setLocale, t } from '../i18n.js';
+import { isValidEmail, validatePasswordConfirmation } from '../formErrors.js';
 
 const props = defineProps({ bootstrap: { type: Object, default: () => window.__AUTH_BOOTSTRAP__ ?? {} } });
 const old = props.bootstrap.old ?? {};
@@ -16,6 +17,26 @@ const regionId = ref(String(old.region_id ?? ''));
 const townshipId = ref(String(old.township_id ?? ''));
 const regions = computed(() => props.bootstrap.regions ?? []);
 const townships = computed(() => regions.value.find((region) => String(region.id) === regionId.value)?.townships ?? []);
+const localErrors = ref({});
+
+function clearLocalError(field) { delete localErrors.value[field]; }
+function validateRegistration(event) {
+    localErrors.value = {};
+    if (!name.value.trim()) localErrors.value.name = 'Please enter your full name.';
+    if (!email.value.trim()) localErrors.value.email = 'Please enter your email address.';
+    else if (!isValidEmail(email.value)) localErrors.value.email = 'Enter a valid email address, such as name@company.com.';
+    if (role.value === 'job_seeker' && !regionId.value) localErrors.value.region_id = 'Please select your region or state.';
+    if (role.value === 'employer' && !companyName.value.trim()) localErrors.value.company_name = 'Please enter your company name.';
+    if (!password.value) localErrors.value.password = 'Please enter a password.';
+    else if (password.value.length < 8) localErrors.value.password = 'Password must be at least 8 characters.';
+    const confirmationError = validatePasswordConfirmation(password.value, passwordConfirmation.value);
+    if (confirmationError) localErrors.value.password_confirmation = confirmationError;
+    if (Object.keys(localErrors.value).length) {
+        event.preventDefault();
+        requestAnimationFrame(() => document.querySelector('[aria-invalid="true"]')?.focus());
+        return;
+    }
+}
 
 watch(regionId, () => { townshipId.value = ''; });
 function errorFor(field) { return props.bootstrap.errors?.[field]?.[0] ?? ''; }
@@ -40,7 +61,7 @@ function regionLabel(region) {
                 <p class="mt-2 text-sm text-slate-600">{{ $t('Sign up to find opportunities or hire talent across Myanmar.') }}</p>
             </div>
 
-            <form action="/register" method="post" class="grid gap-x-5 gap-y-5 sm:grid-cols-2">
+            <form action="/register" method="post" class="grid gap-x-5 gap-y-5 sm:grid-cols-2" @submit="validateRegistration">
                 <input type="hidden" name="_token" :value="bootstrap.csrfToken">
                 <fieldset class="sm:col-span-2">
                     <legend class="mb-2 block text-sm font-semibold text-slate-700">{{ $t('Account type') }}</legend>
@@ -60,24 +81,24 @@ function regionLabel(region) {
                 <div class="sm:col-span-2 border-b border-slate-200 pb-2"><h2 class="text-lg font-semibold text-slate-900">{{ $t('Account details') }}</h2></div>
                 <div>
                     <label for="register-name" class="form-label">{{ $t('Full name') }}</label>
-                    <input id="register-name" v-model="name" name="name" type="text" autocomplete="name" required maxlength="255" class="form-field" :placeholder="$t('Your full name')">
-                    <p v-if="errorFor('name')" class="field-error">{{ $t(errorFor('name')) }}</p>
+                    <input id="register-name" v-model="name" name="name" type="text" autocomplete="name" required maxlength="255" class="form-field" :class="{ 'field-invalid': errorFor('name') || localErrors.name }" :aria-invalid="Boolean(errorFor('name') || localErrors.name)" :placeholder="$t('Your full name')" @input="clearLocalError('name')">
+                    <p v-if="errorFor('name') || localErrors.name" class="field-error">{{ $t(localErrors.name || errorFor('name')) }}</p>
                 </div>
                 <div>
                     <label for="register-email" class="form-label">{{ $t('Email address') }}</label>
-                    <input id="register-email" v-model="email" name="email" type="email" autocomplete="email" required maxlength="255" class="form-field" :placeholder="$t('you@example.com')">
-                    <p v-if="errorFor('email')" class="field-error">{{ $t(errorFor('email')) }}</p>
+                    <input id="register-email" v-model="email" name="email" type="email" autocomplete="email" required maxlength="255" class="form-field" :class="{ 'field-invalid': errorFor('email') || localErrors.email }" :aria-invalid="Boolean(errorFor('email') || localErrors.email)" :placeholder="$t('you@example.com')" @input="clearLocalError('email')">
+                    <p v-if="errorFor('email') || localErrors.email" class="field-error">{{ $t(localErrors.email || errorFor('email')) }}</p>
                 </div>
 
                 <template v-if="role === 'job_seeker'">
                     <div class="sm:col-span-2 border-b border-slate-200 pb-2 pt-2"><h2 class="text-lg font-semibold text-slate-900">{{ $t('Location') }}</h2><p class="mt-1 text-sm text-slate-600">{{ $t('Choose where you are based so we can show relevant local opportunities. You can add career details later in your profile.') }}</p></div>
                     <div class="sm:col-span-2">
                         <label for="register-region" class="form-label">{{ $t('Region or state') }}</label>
-                        <select id="register-region" v-model="regionId" name="region_id" required class="form-field">
+                        <select id="register-region" v-model="regionId" name="region_id" required class="form-field" :class="{ 'field-invalid': errorFor('region_id') || localErrors.region_id }" :aria-invalid="Boolean(errorFor('region_id') || localErrors.region_id)" @change="clearLocalError('region_id')">
                             <option value="">{{ $t('Choose a region or state') }}</option>
                             <option v-for="region in regions" :key="region.id" :value="String(region.id)">{{ regionLabel(region) }}</option>
                         </select>
-                        <p v-if="errorFor('region_id')" class="field-error">{{ $t(errorFor('region_id')) }}</p>
+                        <p v-if="errorFor('region_id') || localErrors.region_id" class="field-error">{{ $t(localErrors.region_id || errorFor('region_id')) }}</p>
                     </div>
                 </template>
 
@@ -85,8 +106,8 @@ function regionLabel(region) {
                     <div class="sm:col-span-2 border-b border-slate-200 pb-2 pt-2"><h2 class="text-lg font-semibold text-slate-900">{{ $t('Company details') }}</h2></div>
                     <div>
                         <label for="company-name" class="form-label">{{ $t('Company name') }}</label>
-                        <input id="company-name" v-model="companyName" name="company_name" type="text" autocomplete="organization" maxlength="255" required class="form-field" :placeholder="$t('Your organization')">
-                        <p v-if="errorFor('company_name')" class="field-error">{{ $t(errorFor('company_name')) }}</p>
+                        <input id="company-name" v-model="companyName" name="company_name" type="text" autocomplete="organization" maxlength="255" required class="form-field" :class="{ 'field-invalid': errorFor('company_name') || localErrors.company_name }" :aria-invalid="Boolean(errorFor('company_name') || localErrors.company_name)" :placeholder="$t('Your organization')" @input="clearLocalError('company_name')">
+                        <p v-if="errorFor('company_name') || localErrors.company_name" class="field-error">{{ $t(localErrors.company_name || errorFor('company_name')) }}</p>
                     </div>
                     <div>
                         <label for="company-location" class="form-label">{{ $t('Company address') }} <span class="font-normal text-slate-500">{{ $t('(optional)') }}</span></label>
@@ -111,12 +132,13 @@ function regionLabel(region) {
                 <div class="sm:col-span-2 border-b border-slate-200 pb-2 pt-2"><h2 class="text-lg font-semibold text-slate-900">{{ $t('Password') }}</h2></div>
                 <div>
                     <label for="register-password" class="form-label">{{ $t('Password') }}</label>
-                    <input id="register-password" v-model="password" name="password" type="password" autocomplete="new-password" required minlength="8" class="form-field" :placeholder="$t('At least 8 characters')">
-                    <p v-if="errorFor('password')" class="field-error">{{ $t(errorFor('password')) }}</p>
+                    <input id="register-password" v-model="password" name="password" type="password" autocomplete="new-password" required minlength="8" class="form-field" :class="{ 'field-invalid': errorFor('password') || localErrors.password }" :aria-invalid="Boolean(errorFor('password') || localErrors.password)" :placeholder="$t('At least 8 characters')" @input="clearLocalError('password')">
+                    <p v-if="errorFor('password') || localErrors.password" class="field-error">{{ $t(localErrors.password || errorFor('password')) }}</p>
                 </div>
                 <div>
                     <label for="register-password-confirmation" class="form-label">{{ $t('Confirm password') }}</label>
-                    <input id="register-password-confirmation" v-model="passwordConfirmation" name="password_confirmation" type="password" autocomplete="new-password" required minlength="8" class="form-field" :placeholder="$t('Enter the password again')">
+                    <input id="register-password-confirmation" v-model="passwordConfirmation" name="password_confirmation" type="password" autocomplete="new-password" required minlength="8" class="form-field" :class="{ 'field-invalid': errorFor('password_confirmation') || localErrors.password_confirmation }" :aria-invalid="Boolean(errorFor('password_confirmation') || localErrors.password_confirmation)" :placeholder="$t('Enter the password again')" @input="clearLocalError('password_confirmation')">
+                    <p v-if="errorFor('password_confirmation') || localErrors.password_confirmation" class="field-error">{{ $t(localErrors.password_confirmation || errorFor('password_confirmation')) }}</p>
                 </div>
                 <div class="sm:col-span-2">
                     <button type="submit" class="w-full rounded-lg bg-[var(--brand-primary)] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)] focus:outline-none focus:ring-4 focus:ring-blue-200">{{ $t('Create account') }}</button>

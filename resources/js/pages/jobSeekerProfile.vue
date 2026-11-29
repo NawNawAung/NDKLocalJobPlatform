@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { requestAuthentication } from '../authPrompt.js';
+import { apiErrorMessage, isValidEmail, isValidUrl, validatePasswordConfirmation } from '../formErrors.js';
 
 const bootstrap = window.__AUTH_BOOTSTRAP__ ?? {};
 const source = bootstrap.profile ?? {};
@@ -341,6 +342,26 @@ async function saveProfile() {
     successMessage.value = '';
     errorMessage.value = '';
     Object.keys(errors).forEach((key) => delete errors[key]);
+    if (!draft.name.trim()) errors.name = ['Please enter your full name.'];
+    if (!draft.email.trim()) errors.email = ['Please enter your email address.'];
+    else if (!isValidEmail(draft.email)) errors.email = ['Enter a valid email address, such as name@company.com.'];
+    if (draft.password || draft.password_confirmation) {
+        if (draft.password.length < 8) errors.password = ['Password must be at least 8 characters.'];
+        const confirmationError = validatePasswordConfirmation(draft.password, draft.password_confirmation);
+        if (confirmationError) errors.password_confirmation = [confirmationError];
+    }
+    if (draft.portfolio_url && !isValidUrl(draft.portfolio_url)) errors.portfolio_url = ['Enter a valid portfolio URL beginning with http:// or https://.'];
+    const salaryMin = draft.expected_salary_min === '' ? null : Number(draft.expected_salary_min);
+    const salaryMax = draft.expected_salary_max === '' ? null : Number(draft.expected_salary_max);
+    if (salaryMin != null && salaryMax != null && salaryMax < salaryMin) {
+        errors.expected_salary_max = ['Maximum salary cannot be less than minimum salary.'];
+    }
+    if (Object.keys(errors).length) {
+        saving.value = false;
+        errorMessage.value = 'Some fields need your attention. Review the messages below.';
+        requestAnimationFrame(() => document.querySelector('[data-field-error]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+        return;
+    }
     try {
         const { data } = await window.axios.post('/profile', buildFormData(), { headers: { Accept: 'application/json' }, authPromptContext: 'profile' });
         updateProfileFromResponse(data.profile);
@@ -353,7 +374,7 @@ async function saveProfile() {
             errorMessage.value = 'Some fields need your attention. Review the messages below.';
             requestAnimationFrame(() => document.querySelector('[data-field-error]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
         } else if (exception.response?.status !== 401) {
-            errorMessage.value = exception.response?.data?.message ?? 'Could not save your profile. Please try again.';
+            errorMessage.value = apiErrorMessage(exception, 'Unable to save your profile. Please try again.');
         }
     } finally { saving.value = false; }
 }
