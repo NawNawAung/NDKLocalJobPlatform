@@ -45,6 +45,9 @@ class EmployerTalentSearchTest extends TestCase
                 'status' => true,
                 'profile_searchable' => true,
                 'professional_title' => 'Product Designer',
+                'desired_job_titles' => $number === 1 ? ['UX Designer', 'Product Designer'] : [],
+                'preferred_employment_types' => $number === 1 ? ['full_time', 'part_time'] : [],
+                'preferred_work_modes' => $number === 1 ? ['remote', 'hybrid'] : [],
                 'skills' => ['Figma', 'Research'],
                 'bio' => 'Fictional demonstration profile.',
             ]);
@@ -64,6 +67,9 @@ class EmployerTalentSearchTest extends TestCase
             ->assertJsonPath('candidates.0.name', 'Discoverable Candidate 1')
             ->assertJsonPath('candidates.0.email', 'discoverable-1@example.test')
             ->assertJsonPath('candidates.0.bio', 'Fictional demonstration profile.')
+            ->assertJsonPath('candidates.0.title', 'Product Designer')
+            ->assertJsonPath('candidates.0.employment_types', ['full_time', 'part_time'])
+            ->assertJsonPath('candidates.0.work_modes', ['remote', 'hybrid'])
             ->assertJsonMissingPath('remaining')
             ->assertJsonMissingPath('upgrade_required');
 
@@ -73,6 +79,10 @@ class EmployerTalentSearchTest extends TestCase
             ->assertJsonPath('pagination.current_page', 2)
             ->assertJsonPath('pagination.total', 32);
         $this->assertSame([], $this->getJson('/api/employer/talent?keyword=NotAMatch')->assertOk()->json('candidates'));
+        $this->getJson('/api/employer/talent?employment_type=part_time')
+            ->assertOk()
+            ->assertJsonPath('pagination.total', 1)
+            ->assertJsonPath('candidates.0.name', 'Discoverable Candidate 1');
         $this->assertDatabaseCount('feature_usages', 0);
         $this->assertNotContains('Private Candidate', collect($firstPage->json('candidates'))->pluck('name')->all());
     }

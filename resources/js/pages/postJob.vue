@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 
 const saving = ref(false);
 const error = ref('');
@@ -9,16 +9,27 @@ const categoriesLoading = ref(true);
 const upgradeRequired = ref(false);
 const jobDraft = window.__employerJobDraft ?? null;
 const editingId = ref(jobDraft?.id ?? null);
+const bootstrap = window.__AUTH_BOOTSTRAP__ ?? {};
+const regions = bootstrap.regions ?? [];
 const form = reactive({
-    title: '', category_id: '', category: '', location: '', employment_type: 'full_time',
+    title: '', category_id: '', category: '', region_id: '', township_id: '', location: '', employment_type: 'full_time',
     experience_level: '', work_mode: 'on_site', salary_min: '', salary_max: '',
     application_deadline: '', description: '', requirements: '',
 });
 if (jobDraft) Object.assign(form, {
-    title: jobDraft.title ?? '', category_id: jobDraft.category_id ? String(jobDraft.category_id) : '', category: jobDraft.category ?? '', location: jobDraft.location ?? '',
+    title: jobDraft.title ?? '', category_id: jobDraft.category_id ? String(jobDraft.category_id) : '', category: jobDraft.category ?? '',
+    region_id: jobDraft.region_id ? String(jobDraft.region_id) : '', township_id: jobDraft.township_id ? String(jobDraft.township_id) : '',
+    location: jobDraft.location ?? '',
     employment_type: jobDraft.employment_type ?? 'full_time', experience_level: jobDraft.experience_level ?? '',
     work_mode: jobDraft.work_mode ?? 'on_site', salary_min: jobDraft.salary_min ?? '', salary_max: jobDraft.salary_max ?? '',
     application_deadline: jobDraft.application_deadline ?? '', description: jobDraft.description ?? '', requirements: jobDraft.requirements ?? '',
+});
+const townships = computed(() => regions.find((region) => String(region.id) === form.region_id)?.townships ?? []);
+watch(() => form.work_mode, (workMode) => {
+    if (workMode === 'remote') {
+        form.region_id = '';
+        form.township_id = '';
+    }
 });
 async function loadCategories() {
     categoriesLoading.value = true;
@@ -68,14 +79,15 @@ onMounted(loadCategories);
                 <div class="grid gap-5 sm:grid-cols-2">
                     <label class="sm:col-span-2"><span class="form-label">{{ $t('Job title') }} <b class="text-red-600">*</b></span><input v-model="form.title" required maxlength="255" :placeholder="$t('e.g. Senior Frontend Developer')" class="form-field"></label>
                     <label><span class="form-label">{{ $t('Job category') }} <b class="text-red-600">*</b></span><select v-model="form.category_id" required class="form-field" :disabled="categoriesLoading"><option value="" disabled>{{ categoriesLoading ? $t('Loading categories…') : $t('Select a category') }}</option><option v-for="category in categories" :key="category.id" :value="String(category.id)">{{ category.name }}</option></select><span v-if="!categoriesLoading && !categories.length" class="mt-1 block text-xs text-red-700">{{ $t('No active categories are available. Contact the platform administrator.') }}</span></label>
-                    <label><span class="form-label">{{ $t('Location') }} <b class="text-red-600">*</b></span><input v-model="form.location" required maxlength="255" :placeholder="$t('Yangon, Myanmar or Remote')" class="form-field"></label>
+                    <label><span class="form-label">{{ $t('Region or state') }} <b v-if="form.work_mode !== 'remote'" class="text-red-600">*</b></span><select v-model="form.region_id" :required="form.work_mode !== 'remote'" :disabled="form.work_mode === 'remote'" class="form-field" @change="form.township_id = ''"><option value="">{{ form.work_mode === 'remote' ? $t('Not required for remote jobs') : $t('Select a region or state') }}</option><option v-for="region in regions" :key="region.id" :value="String(region.id)">{{ region.name }} {{ $t(region.type === 'state' ? 'State' : region.type === 'union_territory' ? 'Union Territory' : 'Region') }}</option></select></label>
+                    <label><span class="form-label">{{ $t('Township') }} <b v-if="form.work_mode !== 'remote'" class="text-red-600">*</b></span><select v-model="form.township_id" :required="form.work_mode !== 'remote'" :disabled="form.work_mode === 'remote' || !form.region_id || !townships.length" class="form-field"><option value="">{{ form.work_mode === 'remote' ? $t('Not required for remote jobs') : $t('Select a township') }}</option><option v-for="township in townships" :key="township.id" :value="String(township.id)">{{ township.name }}</option></select></label>
                     <label><span class="form-label">{{ $t('Employment type') }} <b class="text-red-600">*</b></span><select v-model="form.employment_type" required class="form-field"><option value="full_time">{{ $t('Full time') }}</option><option value="part_time">{{ $t('Part time') }}</option><option value="contract">{{ $t('Contract') }}</option><option value="temporary">{{ $t('Temporary') }}</option><option value="internship">{{ $t('Internship') }}</option></select></label>
                     <label><span class="form-label">{{ $t('Experience level') }}</span><select v-model="form.experience_level" class="form-field"><option value="">{{ $t('Any experience') }}</option><option value="entry">{{ $t('Entry level') }}</option><option value="junior">{{ $t('Junior') }}</option><option value="mid">{{ $t('Mid') }}</option><option value="senior">{{ $t('Senior') }}</option><option value="lead">{{ $t('Lead') }}</option><option value="executive">{{ $t('Executive') }}</option></select></label>
                     <label><span class="form-label">{{ $t('Work mode') }}</span><select v-model="form.work_mode" class="form-field"><option value="on_site">{{ $t('On site') }}</option><option value="hybrid">{{ $t('Hybrid') }}</option><option value="remote">{{ $t('Remote') }}</option></select></label>
                     <label><span class="form-label">{{ $t('Job expiry date') }} <span class="font-normal text-slate-500">{{ $t('(optional)') }}</span></span><input v-model="form.application_deadline" type="date" :min="new Date(Date.now() + 86400000).toISOString().slice(0, 10)" class="form-field"><span class="mt-1 block text-xs leading-5 text-slate-500">{{ $t('Applications close at the end of this date. Leave blank for an open-ended listing.') }}</span></label>
                     <fieldset class="sm:col-span-2"><legend class="form-label">{{ $t('Monthly salary range') }} <span class="font-normal text-slate-500">{{ $t('(MMK, optional)') }}</span></legend><div class="grid gap-3 sm:grid-cols-2"><label><span class="sr-only">{{ $t('Minimum salary') }}</span><input v-model="form.salary_min" type="number" min="0" step="1000" :placeholder="$t('Minimum')" class="form-field"></label><label><span class="sr-only">{{ $t('Maximum salary') }}</span><input v-model="form.salary_max" type="number" min="0" step="1000" :placeholder="$t('Maximum')" class="form-field"></label></div></fieldset>
                     <label class="sm:col-span-2"><span class="form-label">{{ $t('Job description') }} <b class="text-red-600">*</b></span><textarea v-model="form.description" required maxlength="20000" rows="7" :placeholder="$t('Describe the role, responsibilities, and what success looks like.')" class="form-field"></textarea><span class="mt-1 block text-right text-xs text-slate-500">{{ form.description.length }}/20,000</span></label>
-                    <label class="sm:col-span-2"><span class="form-label">{{ $t('Requirements') }} <span class="font-normal text-slate-500">{{ $t('(optional)') }}</span></span><textarea v-model="form.requirements" maxlength="20000" rows="5" :placeholder="$t('Qualifications, skills, and experience. One requirement per line works well.')" class="form-field"></textarea></label>
+                    <label class="sm:col-span-2"><span class="form-label">{{ $t('Requirements') }} <span class="font-normal text-slate-500">{{ $t('(optional)') }}</span></span><textarea v-model="form.requirements" maxlength="20000" rows="5" :placeholder="$t('List qualifications, skills, and experience. One requirement per line works well.')" class="form-field"></textarea><span class="mt-1 block text-right text-xs text-slate-500">{{ form.requirements.length }}/20,000</span></label>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5"><p class="max-w-md text-xs leading-5 text-slate-500">{{ $t('By publishing, you confirm that this listing is accurate and complies with applicable employment laws.') }}</p><div class="flex gap-3"><a href="/#dashboard" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">{{ $t('Cancel') }}</a><button type="submit" :disabled="saving" class="inline-flex items-center gap-2 rounded-lg bg-[var(--brand-primary)] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--brand-primary-hover)] disabled:cursor-wait disabled:opacity-60"><i :class="saving ? 'ti ti-loader-2 animate-spin' : 'ti ti-send'" aria-hidden="true" />{{ saving ? $t('Saving…') : editingId ? $t('Save changes') : $t('Publish job') }}</button></div></div>
             </form>

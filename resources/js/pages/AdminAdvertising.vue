@@ -197,7 +197,6 @@ onMounted(() => load());
                 <a href="/admin" class="shrink-0 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">{{ $t('Admin dashboard') }}</a>
             </header>
 
-            <p v-if="error" class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{{ $t(error) }}</p>
 
             <div class="mb-6 grid items-start gap-6 xl:grid-cols-2">
             <section class="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
@@ -252,7 +251,6 @@ onMounted(() => load());
                     <label class="text-xs font-semibold text-slate-600">Campaign status<select v-model="externalStatusFilter" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal px-3.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"><option value="">All statuses</option><option value="active">Active</option><option value="scheduled">Scheduled</option><option value="paused">Paused</option><option value="cancelled">Cancelled</option></select></label>
                     <button type="submit" :disabled="externalLoading" class="self-end rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-wait disabled:opacity-50">{{ externalLoading ? $t('Loading…') : $t('Apply filters') }}</button>
                 </form>
-                <p v-if="externalError" class="m-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{{ $t(externalError) }}</p>
                 <div v-if="externalLoading" class="p-10 text-center text-sm text-slate-600" role="status">Loading external campaigns…</div>
                 <div v-else-if="externalAds.length" class="divide-y divide-slate-100">
                     <article v-for="ad in externalAds" :key="ad.id" class="grid gap-4 p-5 md:grid-cols-[160px_minmax(0,1fr)]">

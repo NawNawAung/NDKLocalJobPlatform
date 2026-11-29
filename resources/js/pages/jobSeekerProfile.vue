@@ -23,6 +23,9 @@ const availabilityOptions = [
     { value: 'immediately', label: 'Immediately' }, { value: 'two_weeks', label: 'Within two weeks' },
     { value: 'one_month', label: 'Within one month' }, { value: 'not_looking', label: 'Not currently looking' },
 ];
+function preferenceValues(values) {
+    return (Array.isArray(values) ? values : values ? [values] : []).map((value) => String(value).trim()).filter(Boolean);
+}
 
 const profile = reactive({
     ...source,
@@ -46,9 +49,10 @@ const draft = reactive({
     hard_skill_ids: (old.hard_skill_ids ?? profile.hard_skills?.map((skill) => skill.id) ?? []).map(Number),
     soft_skill_ids: (old.soft_skill_ids ?? profile.soft_skills?.map((skill) => skill.id) ?? []).map(Number),
     language_values: (old.languages_text ?? (profile.languages ?? []).join(', ')).split(/[\n,]+/).map((language) => language.trim()).filter(Boolean),
-    desired_job_title: old.desired_job_title ?? profile.desired_job_title ?? '',
-    employment_type: old.employment_type ?? profile.employment_type ?? '',
-    work_mode: old.work_mode ?? profile.work_mode ?? '',
+    desired_job_titles: preferenceValues(old.desired_job_titles ?? old.desired_job_title ?? profile.desired_job_titles ?? profile.desired_job_title),
+    desired_job_title_input: '',
+    preferred_employment_types: preferenceValues(old.preferred_employment_types ?? old.employment_type ?? profile.preferred_employment_types ?? profile.employment_type),
+    preferred_work_modes: preferenceValues(old.preferred_work_modes ?? old.work_mode ?? profile.preferred_work_modes ?? profile.work_mode),
     availability: old.availability ?? profile.availability ?? '',
     expected_salary_min: old.expected_salary_min ?? profile.expected_salary_min ?? '',
     expected_salary_max: old.expected_salary_max ?? profile.expected_salary_max ?? '',
@@ -68,6 +72,10 @@ const photoInput = ref(null);
 const cvInput = ref(null);
 const photoSelected = ref(false);
 const cvSelected = ref(false);
+const preferencesScroll = ref(null);
+const preferencesContent = ref(null);
+const showPreferencesScrollCue = ref(false);
+let preferencesResizeObserver;
 const availableSkills = ref([...(profile.available_skills ?? [])]);
 const hardSkillQuery = ref('');
 const softSkillQuery = ref('');
@@ -86,8 +94,22 @@ const regions = computed(() => bootstrap.regions ?? []);
 const townships = computed(() => regions.value.find((item) => String(item.id) === String(draft.region_id))?.townships ?? []);
 const initials = computed(() => profile.user.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase());
 
+function updatePreferencesScrollCue() {
+    const element = preferencesScroll.value;
+    showPreferencesScrollCue.value = Boolean(element)
+        && element.scrollHeight > element.clientHeight + 8
+        && element.scrollTop + element.clientHeight < element.scrollHeight - 8;
+}
+
 onMounted(() => {
     if (!bootstrap.authenticated) requestAuthentication('profile');
+    window.addEventListener('resize', updatePreferencesScrollCue);
+    if (typeof ResizeObserver !== 'undefined') {
+        preferencesResizeObserver = new ResizeObserver(updatePreferencesScrollCue);
+        if (preferencesScroll.value) preferencesResizeObserver.observe(preferencesScroll.value);
+        if (preferencesContent.value) preferencesResizeObserver.observe(preferencesContent.value);
+    }
+    requestAnimationFrame(updatePreferencesScrollCue);
 });
 
 function snapshot() {
@@ -157,9 +179,9 @@ const completenessItems = computed(() => [
     { label: 'Skills', done: skillsForCompleteness.value.length > 0, points: 10 },
     { label: 'Languages', done: languagesForCompleteness.value.length > 0, points: 4 },
     { label: 'Experience level', done: draft.years_experience !== '' && draft.years_experience !== null, points: 4 },
-    { label: 'Desired role', done: Boolean(draft.desired_job_title), points: 3 },
-    { label: 'Employment type', done: Boolean(draft.employment_type), points: 2 },
-    { label: 'Work mode', done: Boolean(draft.work_mode), points: 2 },
+    { label: 'Desired role', done: draft.desired_job_titles.length > 0, points: 3 },
+    { label: 'Employment type', done: draft.preferred_employment_types.length > 0, points: 2 },
+    { label: 'Work mode', done: draft.preferred_work_modes.length > 0, points: 2 },
     { label: 'Availability', done: Boolean(draft.availability), points: 3 },
     { label: 'Resume / CV', done: Boolean(profile.cv_path) || Boolean(cvInput.value?.files?.length), points: 10 },
     { label: 'Work experience', done: draft.experiences.some((item) => item.job_title && item.employer_name), points: 15 },
@@ -174,8 +196,15 @@ const reviewSavingId = ref(null);
 const reviewError = ref('');
 
 function fieldError(field) { return errors[field]?.[0] ?? ''; }
+function fieldGroupError(field) {
+    const entry = Object.entries(errors).find(([key]) => key === field || key.startsWith(`${field}.`));
+    return entry?.[1]?.[0] ?? '';
+}
 function nestedError(section, index, field) { return errors[`${section}.${index}.${field}`]?.[0] ?? ''; }
 function clearError(field) { delete errors[field]; }
+function clearFieldGroupError(field) {
+    Object.keys(errors).filter((key) => key === field || key.startsWith(`${field}.`)).forEach((key) => delete errors[key]);
+}
 function clearNestedError(section, index, field) { delete errors[`${section}.${index}.${field}`]; }
 function selectFile(field, event) {
     if (field === 'profile_photo') photoSelected.value = Boolean(event.target.files?.length);
@@ -192,6 +221,26 @@ function addExperience() {
 function addEducation() {
     draft.educations.push({ institution: '', qualification: '', field_of_study: '', started_year: '', graduated_year: '', description: '' });
 }
+function addDesiredJobTitle() {
+    const title = draft.desired_job_title_input.trim();
+    if (!title || draft.desired_job_titles.some((existing) => existing.toLocaleLowerCase() === title.toLocaleLowerCase())) return;
+    draft.desired_job_titles.push(title);
+    draft.desired_job_title_input = '';
+    clearFieldGroupError('desired_job_titles');
+}
+function removeDesiredJobTitle(index) { draft.desired_job_titles.splice(index, 1); }
+function toggleWorkMode(mode) {
+    if (mode === 'any') {
+        draft.preferred_work_modes = draft.preferred_work_modes.includes('any') ? [] : ['any'];
+    } else {
+        const selected = draft.preferred_work_modes.filter((value) => value !== 'any');
+        const index = selected.indexOf(mode);
+        if (index === -1) selected.push(mode);
+        else selected.splice(index, 1);
+        draft.preferred_work_modes = selected;
+    }
+    clearFieldGroupError('preferred_work_modes');
+}
 function removeExperience(index) { draft.experiences.splice(index, 1); }
 function removeEducation(index) { draft.educations.splice(index, 1); }
 
@@ -200,12 +249,20 @@ function buildFormData() {
     const scalarFields = [
         'name', 'email', 'password', 'password_confirmation', 'phone', 'region_id', 'township_id',
         'professional_title', 'years_experience', 'bio', 'portfolio_url', 'skills_text',
-        'desired_job_title', 'employment_type', 'work_mode', 'availability', 'expected_salary_min', 'expected_salary_max',
+        'availability', 'expected_salary_min', 'expected_salary_max',
     ];
     data.append('_method', 'PATCH');
     data.append('skills_catalog_submitted', '1');
     scalarFields.forEach((field) => {
         if (draft[field] !== '' && draft[field] !== null && draft[field] !== undefined) data.append(field, draft[field]);
+    });
+    [
+        ['desired_job_titles', draft.desired_job_titles],
+        ['preferred_employment_types', draft.preferred_employment_types],
+        ['preferred_work_modes', draft.preferred_work_modes],
+    ].forEach(([field, values]) => {
+        if (values.length) values.forEach((value) => data.append(`${field}[]`, value));
+        else data.append(`${field}[]`, '');
     });
     data.append('languages_text', draft.language_values.join(', '));
     draft.hard_skill_ids.forEach((id) => data.append('hard_skill_ids[]', String(id)));
@@ -250,9 +307,10 @@ function updateProfileFromResponse(updated) {
         hard_skill_ids: (profile.hard_skills ?? []).map((skill) => Number(skill.id)),
         soft_skill_ids: (profile.soft_skills ?? []).map((skill) => Number(skill.id)),
         language_values: [...(profile.languages ?? [])],
-        desired_job_title: profile.desired_job_title ?? '',
-        employment_type: profile.employment_type ?? '',
-        work_mode: profile.work_mode ?? '',
+        desired_job_titles: preferenceValues(profile.desired_job_titles ?? profile.desired_job_title),
+        desired_job_title_input: '',
+        preferred_employment_types: preferenceValues(profile.preferred_employment_types ?? profile.employment_type),
+        preferred_work_modes: preferenceValues(profile.preferred_work_modes ?? profile.work_mode),
         availability: profile.availability ?? '',
         expected_salary_min: profile.expected_salary_min ?? '',
         expected_salary_max: profile.expected_salary_max ?? '',
@@ -272,7 +330,11 @@ function updateProfileFromResponse(updated) {
 }
 
 let successTimer;
-onUnmounted(() => clearTimeout(successTimer));
+onUnmounted(() => {
+    clearTimeout(successTimer);
+    preferencesResizeObserver?.disconnect();
+    window.removeEventListener('resize', updatePreferencesScrollCue);
+});
 async function saveProfile() {
     if (saving.value || !hasChanges.value) return;
     saving.value = true;
@@ -367,7 +429,7 @@ async function submitEmployerReview(application) {
                         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8" aria-labelledby="about-title">
                             <h2 id="about-title" class="text-lg font-bold text-slate-950">Professional summary</h2>
                             <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                                <label class="form-label">Summary<textarea v-model="draft.bio" name="bio" rows="5" maxlength="5000" placeholder="Summarise your experience, strengths, and career goals." class="form-field" :aria-invalid="Boolean(fieldError('bio'))" @input="clearError('bio')"/><span v-if="fieldError('bio')" class="field-error" data-field-error>{{ fieldError('bio') }}</span></label>
+                                <label class="form-label flex min-h-[24rem] flex-col">Summary<textarea v-model="draft.bio" name="bio" rows="12" maxlength="5000" placeholder="Summarise your experience, strengths, and career goals." class="form-field min-h-[24rem] flex-1 resize-y" :aria-invalid="Boolean(fieldError('bio'))" @input="clearError('bio')"/><span v-if="fieldError('bio')" class="field-error" data-field-error>{{ fieldError('bio') }}</span></label>
                                 <div class="space-y-4">
                                     <fieldset class="space-y-2">
                                         <legend class="form-label">Hard skills <span class="font-normal text-slate-500">(technical or job-specific abilities)</span></legend>
@@ -457,24 +519,59 @@ async function submitEmployerReview(application) {
                         </section>
                     </div>
 
-                    <aside class="space-y-6 lg:sticky lg:top-24">
+                    <aside aria-label="Profile summary and preferences" class="space-y-6">
                         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="completeness-title">
                             <div class="flex items-center justify-between gap-3"><h2 id="completeness-title" class="font-bold text-slate-950">Profile completeness</h2><span class="text-lg font-bold text-blue-800">{{ completeness }}%</span></div>
                             <div class="mt-4 h-2.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" :aria-valuenow="completeness" aria-valuemin="0" aria-valuemax="100" :aria-label="`Profile ${completeness}% complete`"><div class="h-full rounded-full bg-blue-700 transition-all" :style="{ width: `${completeness}%` }" /></div>
                             <p class="mt-3 text-sm leading-6 text-slate-600">{{ completeness === 100 ? 'Your profile has all recommended sections.' : 'Complete more sections to give employers a clearer view of your experience.' }}</p>
                             <ul v-if="incompleteItems.length" class="mt-4 space-y-2 border-t border-slate-100 pt-4"><li v-for="item in incompleteItems" :key="item.label" class="flex items-start gap-2 text-sm text-slate-600"><i class="ti ti-circle-dashed mt-0.5 text-blue-600" aria-hidden="true" /><span>{{ item.label }}</span></li></ul>
                         </section>
-                        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="preferences-title">
+                        <section class="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="preferences-title">
                             <h2 id="preferences-title" class="font-bold text-slate-950">Job preferences</h2>
-                            <div class="mt-4 space-y-4">
-                                <label class="form-label">Desired job title<input v-model="draft.desired_job_title" name="desired_job_title" maxlength="160" class="form-field"></label>
-                                <label class="form-label">Employment type<select v-model="draft.employment_type" name="employment_type" class="form-field" :aria-invalid="Boolean(fieldError('employment_type'))" @change="clearError('employment_type')"><option value="">Select employment type</option><option v-for="option in employmentOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select><span v-if="fieldError('employment_type')" class="field-error" data-field-error>{{ fieldError('employment_type') }}</span></label>
-                                <label class="form-label">Work mode<select v-model="draft.work_mode" name="work_mode" class="form-field" :aria-invalid="Boolean(fieldError('work_mode'))" @change="clearError('work_mode')"><option value="">Select work mode</option><option v-for="option in workModeOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select><span v-if="fieldError('work_mode')" class="field-error" data-field-error>{{ fieldError('work_mode') }}</span></label>
+                            <div ref="preferencesScroll" class="profile-preferences-scroll mt-4 max-h-[min(60vh,38rem)] overflow-y-auto overscroll-contain pr-2" role="region" aria-label="Job preference options" tabindex="0" @scroll="updatePreferencesScrollCue">
+                            <div ref="preferencesContent" class="space-y-4 pb-10">
+                                <fieldset class="space-y-2">
+                                    <legend class="form-label">Desired job titles</legend>
+                                    <p class="text-xs leading-5 text-slate-500">Add up to 20 titles that match the roles you want.</p>
+                                    <div v-if="draft.desired_job_titles.length" class="flex flex-wrap gap-2">
+                                        <span v-for="(title, index) in draft.desired_job_titles" :key="`${title}-${index}`" class="inline-flex max-w-full items-center gap-1 rounded-full border border-blue-200 bg-blue-50 py-1 pl-3 pr-1 text-sm font-medium text-blue-900">
+                                            <span class="max-w-56 truncate">{{ title }}</span>
+                                            <button type="button" class="grid h-7 w-7 shrink-0 place-items-center rounded-full hover:bg-blue-100" :aria-label="`Remove ${title}`" @click="removeDesiredJobTitle(index)"><i class="ti ti-x" aria-hidden="true" /></button>
+                                        </span>
+                                    </div>
+                                    <div class="flex items-end gap-2">
+                                        <input v-model="draft.desired_job_title_input" maxlength="160" class="form-field" aria-label="Desired job title" placeholder="e.g. Software Engineer" @keydown.enter.prevent="addDesiredJobTitle">
+                                        <button type="button" :disabled="!draft.desired_job_title_input.trim() || draft.desired_job_titles.length >= 20" class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50" @click="addDesiredJobTitle"><i class="ti ti-plus" aria-hidden="true" />Add</button>
+                                    </div>
+                                    <p v-if="fieldGroupError('desired_job_titles')" class="field-error" data-field-error>{{ fieldGroupError('desired_job_titles') }}</p>
+                                </fieldset>
+                                <fieldset class="space-y-2">
+                                    <legend class="form-label">Employment type</legend>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <label v-for="option in employmentOptions" :key="option.value" class="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm" :class="draft.preferred_employment_types.includes(option.value) ? 'border-blue-200 bg-blue-50 text-blue-900' : 'border-slate-200 text-slate-700'">
+                                            <input v-model="draft.preferred_employment_types" type="checkbox" name="preferred_employment_types[]" :value="option.value" class="h-4 w-4 accent-blue-700" @change="clearFieldGroupError('preferred_employment_types')">
+                                            <span>{{ option.label }}</span>
+                                        </label>
+                                    </div>
+                                    <p v-if="fieldGroupError('preferred_employment_types')" class="field-error" data-field-error>{{ fieldGroupError('preferred_employment_types') }}</p>
+                                </fieldset>
+                                <fieldset class="space-y-2">
+                                    <legend class="form-label">Work mode</legend>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <label v-for="option in workModeOptions" :key="option.value" class="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm" :class="draft.preferred_work_modes.includes(option.value) ? 'border-blue-200 bg-blue-50 text-blue-900' : 'border-slate-200 text-slate-700'">
+                                            <input type="checkbox" name="preferred_work_modes[]" :checked="draft.preferred_work_modes.includes(option.value)" :value="option.value" class="h-4 w-4 accent-blue-700" @change="toggleWorkMode(option.value)">
+                                            <span>{{ option.label }}</span>
+                                        </label>
+                                    </div>
+                                    <p v-if="fieldGroupError('preferred_work_modes')" class="field-error" data-field-error>{{ fieldGroupError('preferred_work_modes') }}</p>
+                                </fieldset>
                                 <label class="form-label">Availability<select v-model="draft.availability" name="availability" class="form-field" :aria-invalid="Boolean(fieldError('availability'))" @change="clearError('availability')"><option value="">Select availability</option><option v-for="option in availabilityOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select><span v-if="fieldError('availability')" class="field-error" data-field-error>{{ fieldError('availability') }}</span></label>
                                     <div class="grid min-w-0 gap-3 sm:grid-cols-2"><label class="form-label">Minimum salary<input v-model="draft.expected_salary_min" name="expected_salary_min" type="number" min="0" placeholder="Any" class="form-field"><span v-if="fieldError('expected_salary_min')" class="field-error" data-field-error>{{ fieldError('expected_salary_min') }}</span></label><label class="form-label">Maximum salary<input v-model="draft.expected_salary_max" name="expected_salary_max" type="number" min="0" placeholder="Any" class="form-field"><span v-if="fieldError('expected_salary_max')" class="field-error" data-field-error>{{ fieldError('expected_salary_max') }}</span></label></div>
                                 <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-3"><input v-model="draft.job_alerts_enabled" name="job_alerts_enabled" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 accent-blue-700 px-3.5 py-3 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"><span><span class="block text-sm font-semibold text-slate-900">New job notifications</span><span class="mt-1 block text-xs leading-5 text-slate-600">Notify me when employers publish jobs.</span></span></label>
                                 <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3"><input v-model="draft.profile_searchable" name="profile_searchable" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 accent-blue-700 px-3.5 py-3 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"><span><span class="block text-sm font-semibold text-slate-900">Employer candidate search</span><span class="mt-1 block text-xs leading-5 text-slate-600">Allow employers to discover your profile.</span></span></label>
                             </div>
+                            </div>
+                            <div v-if="showPreferencesScrollCue" class="pointer-events-none absolute inset-x-5 bottom-0 flex h-12 items-end justify-center bg-gradient-to-t from-white via-white/95 to-transparent pb-2 sm:inset-x-8" aria-hidden="true"><span class="grid h-7 w-7 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm"><i class="ti ti-chevron-down" /></span></div>
                         </section>
                         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="documents-title">
                             <h2 id="documents-title" class="font-bold text-slate-950">Documents and security</h2>
@@ -489,7 +586,10 @@ async function submitEmployerReview(application) {
 
                 <div class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:px-8">
                     <div class="mx-auto flex max-w-6xl items-center justify-between gap-3">
-                        <p class="hidden text-sm text-slate-600 sm:block" aria-live="polite">{{ hasChanges ? 'You have unsaved profile changes.' : 'Your profile is up to date.' }}</p>
+                        <div class="flex min-w-0 items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold sm:text-sm" :class="saving ? 'border-blue-200 bg-blue-50 text-blue-900' : hasChanges ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'" role="status" aria-live="polite">
+                            <i :class="saving ? 'ti ti-loader-2 animate-spin' : hasChanges ? 'ti ti-alert-circle' : 'ti ti-circle-check'" aria-hidden="true" />
+                            <span class="truncate">{{ saving ? 'Saving your changes…' : hasChanges ? 'Unsaved changes' : 'All changes saved' }}</span>
+                        </div>
                         <button type="submit" :disabled="saving || !hasChanges" class="ml-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--brand-primary)] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-55" :aria-busy="saving">
                             <i v-if="saving" class="ti ti-loader-2 animate-spin" aria-hidden="true" /><i v-else class="ti ti-device-floppy" aria-hidden="true" />{{ saving ? 'Saving changes…' : 'Save Changes' }}
                         </button>
@@ -527,4 +627,8 @@ async function submitEmployerReview(application) {
 .form-field { @apply mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-sm font-normal text-slate-900 outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100; }
 .form-field[aria-invalid="true"] { @apply border-red-400 focus:border-red-500 focus:ring-red-100; }
 .field-error { @apply mt-1.5 block text-sm font-medium text-red-700; }
+.profile-preferences-scroll { scrollbar-color: #94a3b8 #f1f5f9; scrollbar-width: thin; }
+.profile-preferences-scroll::-webkit-scrollbar { width: 0.5rem; }
+.profile-preferences-scroll::-webkit-scrollbar-track { border-radius: 9999px; background: #f1f5f9; }
+.profile-preferences-scroll::-webkit-scrollbar-thumb { border: 2px solid #f1f5f9; border-radius: 9999px; background: #94a3b8; }
 </style>

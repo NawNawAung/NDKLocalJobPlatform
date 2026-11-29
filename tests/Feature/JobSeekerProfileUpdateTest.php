@@ -32,15 +32,19 @@ class JobSeekerProfileUpdateTest extends TestCase
             'languages_text' => 'Burmese, English',
             'job_alerts_enabled' => '1',
             'profile_searchable' => '0',
-            'experiences' => [[
-                'job_title' => 'Developer',
-                'employer_name' => 'Example Company',
-                'is_current' => '1',
-            ]],
-            'educations' => [[
-                'institution' => 'Example University',
-                'qualification' => 'BSc Computer Science',
-            ]],
+            'experiences' => [
+                [
+                    'job_title' => 'Developer',
+                    'employer_name' => 'Example Company',
+                    'is_current' => '1',
+                ]
+            ],
+            'educations' => [
+                [
+                    'institution' => 'Example University',
+                    'qualification' => 'BSc Computer Science',
+                ]
+            ],
         ])->assertOk()
             ->assertJsonPath('message', 'Your profile has been saved.')
             ->assertJsonPath('profile.user.name', 'Updated Name')
@@ -72,6 +76,40 @@ class JobSeekerProfileUpdateTest extends TestCase
             'email' => 'invalid-email',
         ])->assertUnprocessable()
             ->assertJsonValidationErrors(['name', 'email']);
+    }
+
+    public function test_job_seeker_can_save_multiple_job_preferences(): void
+    {
+        $user = User::create([
+            'name' => 'Preference Candidate',
+            'email' => 'preferences@example.test',
+            'password' => 'password123',
+            'role' => 'job_seeker',
+            'status' => true,
+        ]);
+        $seeker = JobSeeker::create(['user_id' => $user->id, 'status' => true]);
+
+        $this->actingAs($user)->postJson('/profile', [
+            '_method' => 'PATCH',
+            'name' => $user->name,
+            'email' => $user->email,
+            'desired_job_titles' => ['Software Engineer', 'QA Engineer'],
+            'preferred_employment_types' => ['full_time', 'contract'],
+            'preferred_work_modes' => ['remote', 'hybrid'],
+        ])->assertOk()
+            ->assertJsonPath('profile.desired_job_titles', ['Software Engineer', 'QA Engineer'])
+            ->assertJsonPath('profile.preferred_employment_types', ['full_time', 'contract'])
+            ->assertJsonPath('profile.preferred_work_modes', ['remote', 'hybrid']);
+
+        $this->assertSame(['Software Engineer', 'QA Engineer'], $seeker->fresh()->desired_job_titles);
+        $this->assertSame(['full_time', 'contract'], $seeker->fresh()->preferred_employment_types);
+        $this->assertSame(['remote', 'hybrid'], $seeker->fresh()->preferred_work_modes);
+        $this->assertDatabaseHas('job_seekers', [
+            'id' => $seeker->id,
+            'desired_job_title' => 'Software Engineer',
+            'employment_type' => 'full_time',
+            'work_mode' => 'remote',
+        ]);
     }
 
     public function test_validation_errors_follow_the_selected_myanmar_language(): void

@@ -8,6 +8,7 @@ use App\Models\Job;
 use App\Models\JobCategory;
 use App\Models\JobSeeker;
 use App\Models\Notification;
+use App\Models\Township;
 use App\Services\EmployerEntitlementService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -30,7 +31,7 @@ class EmployerWorkspaceController extends Controller
     {
         $employer = $this->employer($request);
         $employer->loadMissing(['region:id,name', 'township:id,name']);
-        $jobs = $employer->jobs()->withCount('applications')->with(['township:id,name'])->latest()->get();
+        $jobs = $employer->jobs()->withCount('applications')->with(['township:id,region_id,name', 'township.region:id,name'])->latest()->get();
         $applications = Application::query()->whereHas('job', fn ($query) => $query->where('employer_id', $employer->id));
         $interviews = Interview::query()->where('employer_id', $employer->id)->where('status', 'scheduled')
             ->where('interview_at', '>=', now())->with(['application.job:id,title', 'application.jobSeeker.user:id,name'])
@@ -67,6 +68,7 @@ class EmployerWorkspaceController extends Controller
             ],
             'jobs' => $jobs->map(fn (Job $job) => [
                 'id' => $job->id, 'title' => $job->title, 'location' => $job->location,
+                'region_id' => $job->township?->region_id, 'township_id' => $job->township_id,
                 'township' => $job->township?->name, 'status' => $job->status,
                 'posted_at' => $job->posted_at?->toIso8601String(), 'applications_count' => $job->applications_count,
                 'employment_type' => $job->employment_type, 'category' => $job->category, 'category_id' => $job->category_id,
@@ -174,7 +176,14 @@ class EmployerWorkspaceController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:20000'],
             'requirements' => ['nullable', 'string', 'max:20000'],
-            'location' => ['required', 'string', 'max:255'],
+            'location' => ['nullable', 'string', 'max:255'],
+            'township_id' => [
+                'nullable',
+                'required_unless:work_mode,remote',
+                'integer',
+                Rule::exists('townships', 'id')->where(fn ($query) => $query->where('region_id', $request->input('region_id'))),
+            ],
+            'region_id' => ['nullable', 'required_unless:work_mode,remote', 'integer', 'exists:regions,id'],
             'category_id' => ['required_without:category', 'nullable', 'integer', Rule::exists('job_categories', 'id')->where('is_active', true)],
             'category' => ['required_without:category_id', 'nullable', 'string', 'max:100'],
             'employment_type' => ['required', Rule::in(['full_time', 'part_time', 'contract', 'temporary', 'internship'])],
@@ -189,6 +198,14 @@ class EmployerWorkspaceController extends Controller
             : JobCategory::where('is_active', true)->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($data['category']))])->firstOrFail();
         $data['category_id'] = $category->id;
         $data['category'] = $category->name;
+        if (($data['work_mode'] ?? 'on_site') === 'remote') {
+            $data['township_id'] = null;
+            $data['location'] = 'Remote';
+        } else {
+            $township = Township::with('region:id,name')->findOrFail($data['township_id']);
+            $data['location'] = collect([$township->name, $township->region?->name])->filter()->join(', ');
+        }
+        unset($data['region_id']);
         if (isset($data['salary_min'], $data['salary_max']) && $data['salary_min'] > $data['salary_max']) {
             return response()->json(['message' => 'Maximum salary must be at least the minimum salary.'], 422);
         }
@@ -213,7 +230,14 @@ class EmployerWorkspaceController extends Controller
             'title' => ['sometimes', 'required', 'string', 'max:255'],
             'description' => ['sometimes', 'required', 'string', 'max:20000'],
             'requirements' => ['nullable', 'string', 'max:20000'],
-            'location' => ['sometimes', 'required', 'string', 'max:255'],
+            'location' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'township_id' => [
+                'sometimes',
+                'nullable',
+                'integer',
+                Rule::exists('townships', 'id')->where(fn ($query) => $query->where('region_id', $request->input('region_id'))),
+            ],
+            'region_id' => ['sometimes', 'nullable', 'integer', 'exists:regions,id'],
             'category_id' => ['sometimes', 'required', 'integer', Rule::exists('job_categories', 'id')->where('is_active', true)],
             'category' => ['sometimes', 'required', 'string', 'max:100'],
             'employment_type' => ['sometimes', Rule::in(['full_time', 'part_time', 'contract', 'temporary', 'internship'])],
@@ -243,6 +267,25 @@ class EmployerWorkspaceController extends Controller
         if (isset($data['salary_min'], $data['salary_max']) && $data['salary_min'] > $data['salary_max']) {
             return response()->json(['message' => 'Maximum salary must be at least the minimum salary.'], 422);
         }
+        $nextWorkMode = $data['work_mode'] ?? $job->work_mode;
+        if ($nextWorkMode === 'remote') {
+            $data['township_id'] = null;
+            $data['location'] = 'Remote';
+        } elseif (array_key_exists('township_id', $data)) {
+            if ($data['township_id']) {
+                $township = Township::with('region:id,name')->findOrFail($data['township_id']);
+                $data['location'] = collect([$township->name, $township->region?->name])->filter()->join(', ');
+            } else {
+                $data['location'] = null;
+            }
+        } elseif (array_key_exists('region_id', $data) && $job->township_id) {
+            $township = Township::with('region:id,name')->findOrFail($job->township_id);
+            if ((int) $township->region_id !== (int) $data['region_id']) {
+                $data['township_id'] = null;
+                $data['location'] = null;
+            }
+        }
+        unset($data['region_id']);
         $job->update($data);
 
         return response()->json(['message' => 'Job updated.', 'job' => $job->fresh()]);

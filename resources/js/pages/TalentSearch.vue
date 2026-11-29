@@ -14,7 +14,10 @@ const loading = ref(false);
 const error = ref('');
 const cvDownloading = ref(null);
 
-function formatLabel(value) { return value ? value.replaceAll('_', ' ').replace(/\b\w/g, letter => letter.toUpperCase()) : ''; }
+function formatLabel(value) {
+    const values = Array.isArray(value) ? value : [value];
+    return values.filter(Boolean).map((item) => item.replaceAll('_', ' ').replace(/\b\w/g, letter => letter.toUpperCase())).join(', ');
+}
 
 function readLocationState() {
     const queryString = window.location.hash.split('?')[1] ?? '';
@@ -160,7 +163,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHashChange));
                                     <div class="min-w-0">
                                         <p class="font-bold text-slate-950">{{ candidate.name }}</p>
                                         <p class="mt-1 text-sm font-medium text-blue-800">{{ candidate.title || 'Professional title not provided' }}</p>
-                                        <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500"><span class="inline-flex items-center gap-1"><i class="ti ti-map-pin" aria-hidden="true"/>{{ candidate.location || 'Location not provided' }}</span><span v-if="candidate.experience !== null" class="inline-flex items-center gap-1"><i class="ti ti-briefcase" aria-hidden="true"/>{{ candidate.experience }} years’ experience</span><span v-if="candidate.employment_type" class="inline-flex items-center gap-1"><i class="ti ti-clock" aria-hidden="true"/>{{ formatLabel(candidate.employment_type) }}</span></p>
+                                        <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500"><span class="inline-flex items-center gap-1"><i class="ti ti-map-pin" aria-hidden="true"/>{{ candidate.location || 'Location not provided' }}</span><span v-if="candidate.experience !== null" class="inline-flex items-center gap-1"><i class="ti ti-briefcase" aria-hidden="true"/>{{ candidate.experience }} years’ experience</span><span v-if="candidate.employment_types?.length || candidate.employment_type" class="inline-flex items-center gap-1"><i class="ti ti-clock" aria-hidden="true"/>{{ formatLabel(candidate.employment_types?.length ? candidate.employment_types : candidate.employment_type) }}</span><span v-if="candidate.work_modes?.length || candidate.work_mode" class="inline-flex items-center gap-1"><i class="ti ti-building-community" aria-hidden="true"/>{{ formatLabel(candidate.work_modes?.length ? candidate.work_modes : candidate.work_mode) }}</span></p>
                                         <p v-if="candidate.email" class="mt-2 break-all text-sm text-slate-700"><a :href="`mailto:${candidate.email}`" class="font-medium text-blue-800 hover:underline">{{ candidate.email }}</a></p>
                                         <div v-if="candidate.portfolio_url || Object.values(candidate.social_links ?? {}).some(Boolean)" class="mt-2 flex flex-wrap gap-3 text-sm">
                                             <a v-if="candidate.portfolio_url" :href="candidate.portfolio_url" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-800 hover:underline">Portfolio</a>

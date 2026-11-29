@@ -11,15 +11,47 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class JobSeeker extends Model
 {
     protected $fillable = [
-        'user_id', 'region_id', 'township_id', 'phone', 'profile_photo_path', 'cv_path', 'cv_original_name',
-        'professional_title', 'years_experience', 'desired_job_title', 'employment_type',
-        'work_mode', 'expected_salary_min', 'expected_salary_max', 'availability', 'profile_searchable', 'portfolio_url', 'social_links',
-        'skills', 'languages', 'status', 'job_alerts_enabled', 'bio',
+        'user_id',
+        'region_id',
+        'township_id',
+        'phone',
+        'profile_photo_path',
+        'cv_path',
+        'cv_original_name',
+        'professional_title',
+        'years_experience',
+        'desired_job_title',
+        'employment_type',
+        'work_mode',
+        'desired_job_titles',
+        'preferred_employment_types',
+        'preferred_work_modes',
+        'expected_salary_min',
+        'expected_salary_max',
+        'availability',
+        'profile_searchable',
+        'portfolio_url',
+        'social_links',
+        'skills',
+        'languages',
+        'status',
+        'job_alerts_enabled',
+        'bio',
     ];
 
     protected function casts(): array
     {
-        return ['skills' => 'array', 'languages' => 'array', 'social_links' => 'array', 'status' => 'boolean', 'job_alerts_enabled' => 'boolean', 'profile_searchable' => 'boolean'];
+        return [
+            'skills' => 'array',
+            'languages' => 'array',
+            'social_links' => 'array',
+            'desired_job_titles' => 'array',
+            'preferred_employment_types' => 'array',
+            'preferred_work_modes' => 'array',
+            'status' => 'boolean',
+            'job_alerts_enabled' => 'boolean',
+            'profile_searchable' => 'boolean',
+        ];
     }
 
     public function user(): BelongsTo
@@ -80,11 +112,11 @@ class JobSeeker extends Model
     public function searchJobs(array $filters = []): Builder
     {
         return Job::published()
-            ->when($filters['keyword'] ?? null, fn (Builder $query, string $keyword) => $query->where(fn (Builder $q) => $q->where('title', 'like', "%{$keyword}%")->orWhere('description', 'like', "%{$keyword}%")))
-            ->when($filters['township_id'] ?? null, fn (Builder $query, int $townshipId) => $query->where('township_id', $townshipId))
-            ->when($filters['location'] ?? null, fn (Builder $query, string $location) => $query->where('location', 'like', "%{$location}%"))
-            ->when($filters['category'] ?? null, fn (Builder $query, string $category) => $query->where(fn (Builder $match) => $match
-                ->whereHas('jobCategory', fn (Builder $related) => $related->where('name', $category))
+            ->when($filters['keyword'] ?? null, fn(Builder $query, string $keyword) => $query->where(fn(Builder $q) => $q->where('title', 'like', "%{$keyword}%")->orWhere('description', 'like', "%{$keyword}%")))
+            ->when($filters['township_id'] ?? null, fn(Builder $query, int $townshipId) => $query->where('township_id', $townshipId))
+            ->when($filters['location'] ?? null, fn(Builder $query, string $location) => $query->where('location', 'like', "%{$location}%"))
+            ->when($filters['category'] ?? null, fn(Builder $query, string $category) => $query->where(fn(Builder $match) => $match
+                ->whereHas('jobCategory', fn(Builder $related) => $related->where('name', $category))
                 ->orWhere('category', $category)));
     }
 

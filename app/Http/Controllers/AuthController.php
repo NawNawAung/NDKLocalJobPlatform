@@ -79,7 +79,7 @@ class AuthController extends Controller
     private function rememberSafeIntendedUrl(Request $request): void
     {
         $target = $request->query('redirect');
-        if (! is_string($target) || ! str_starts_with($target, '/') || str_starts_with($target, '//') || str_contains($target, '\\') || preg_match('/[\x00-\x1F\x7F]/', $target)) {
+        if (!is_string($target) || !str_starts_with($target, '/') || str_starts_with($target, '//') || str_contains($target, '\\') || preg_match('/[\x00-\x1F\x7F]/', $target)) {
             return;
         }
 
@@ -98,11 +98,11 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt($credentials)) {
+        if (!Auth::attempt($credentials)) {
             return back()->withErrors(['email' => 'The supplied credentials are incorrect.'])->onlyInput('email');
         }
 
-        if (! $request->user()->status) {
+        if (!$request->user()->status) {
             Auth::logout();
 
             return back()->withErrors(['email' => 'This account is inactive.'])->onlyInput('email');
@@ -120,7 +120,7 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt([...$credentials, 'role' => 'admin', 'status' => true])) {
+        if (!Auth::attempt([...$credentials, 'role' => 'admin', 'status' => true])) {
             return back()->withErrors(['email' => 'The supplied administrator credentials are incorrect or inactive.'])->onlyInput('email');
         }
 
@@ -132,8 +132,8 @@ class AuthController extends Controller
     public function register(Request $request): RedirectResponse
     {
         $request->merge([
-            'experiences' => collect($request->input('experiences', []))->filter(fn ($row) => filled($row['job_title'] ?? null) || filled($row['employer_name'] ?? null))->values()->all(),
-            'educations' => collect($request->input('educations', []))->filter(fn ($row) => filled($row['institution'] ?? null))->values()->all(),
+            'experiences' => collect($request->input('experiences', []))->filter(fn($row) => filled($row['job_title'] ?? null) || filled($row['employer_name'] ?? null))->values()->all(),
+            'educations' => collect($request->input('educations', []))->filter(fn($row) => filled($row['institution'] ?? null))->values()->all(),
         ]);
 
         $attributes = $request->validate([
@@ -145,7 +145,7 @@ class AuthController extends Controller
             'township_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('townships', 'id')->where(fn ($query) => $query->where('region_id', $request->input('region_id'))),
+                Rule::exists('townships', 'id')->where(fn($query) => $query->where('region_id', $request->input('region_id'))),
             ],
             'company_name' => ['required_if:role,employer', 'nullable', 'string', 'max:255'],
             'company_description' => ['nullable', 'string', 'max:5000'],
@@ -177,8 +177,8 @@ class AuthController extends Controller
             'educations.*.institution' => ['required', 'string', 'max:180'],
             'educations.*.qualification' => ['nullable', 'string', 'max:160'],
             'educations.*.field_of_study' => ['nullable', 'string', 'max:160'],
-            'educations.*.started_year' => ['nullable', 'integer', 'min:1900', 'max:'.now()->year],
-            'educations.*.graduated_year' => ['nullable', 'integer', 'min:1900', 'max:'.(now()->year + 10)],
+            'educations.*.started_year' => ['nullable', 'integer', 'min:1900', 'max:' . now()->year],
+            'educations.*.graduated_year' => ['nullable', 'integer', 'min:1900', 'max:' . (now()->year + 10)],
             'educations.*.description' => ['nullable', 'string', 'max:3000'],
         ]);
         $this->validateSalaryRange($attributes);
@@ -215,6 +215,9 @@ class AuthController extends Controller
                     'desired_job_title' => $attributes['desired_job_title'] ?? null,
                     'employment_type' => $attributes['employment_type'] ?? null,
                     'work_mode' => $attributes['work_mode'] ?? null,
+                    'desired_job_titles' => $this->normalizePreferenceValues([$attributes['desired_job_title'] ?? null]),
+                    'preferred_employment_types' => $this->normalizePreferenceValues([$attributes['employment_type'] ?? null]),
+                    'preferred_work_modes' => $this->normalizePreferenceValues([$attributes['work_mode'] ?? null]),
                     'availability' => $attributes['availability'] ?? null,
                     'expected_salary_min' => $attributes['expected_salary_min'] ?? null,
                     'expected_salary_max' => $attributes['expected_salary_max'] ?? null,
@@ -253,8 +256,8 @@ class AuthController extends Controller
         abort_unless($user->role === 'job_seeker' && $user->jobSeeker, 403);
 
         $request->merge([
-            'experiences' => collect($request->input('experiences', []))->filter(fn ($row) => filled($row['job_title'] ?? null) || filled($row['employer_name'] ?? null))->values()->all(),
-            'educations' => collect($request->input('educations', []))->filter(fn ($row) => filled($row['institution'] ?? null))->values()->all(),
+            'experiences' => collect($request->input('experiences', []))->filter(fn($row) => filled($row['job_title'] ?? null) || filled($row['employer_name'] ?? null))->values()->all(),
+            'educations' => collect($request->input('educations', []))->filter(fn($row) => filled($row['institution'] ?? null))->values()->all(),
         ]);
 
         $jobSeekerId = $user->jobSeeker->id;
@@ -264,13 +267,19 @@ class AuthController extends Controller
             'email' => ['required', 'email', Rule::unique('users')->ignore($user->id)],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
             'region_id' => ['nullable', 'integer', 'exists:regions,id'],
-            'township_id' => ['nullable', 'integer', Rule::exists('townships', 'id')->where(fn ($query) => $query->where('region_id', $request->input('region_id')))],
+            'township_id' => ['nullable', 'integer', Rule::exists('townships', 'id')->where(fn($query) => $query->where('region_id', $request->input('region_id')))],
             'phone' => ['nullable', 'string', 'max:40'],
             'professional_title' => ['nullable', 'string', 'max:160'],
             'years_experience' => ['nullable', 'integer', 'min:0', 'max:60'],
             'desired_job_title' => ['nullable', 'string', 'max:160'],
             'employment_type' => ['nullable', Rule::in(['full_time', 'part_time', 'contract', 'temporary', 'internship'])],
             'work_mode' => ['nullable', Rule::in(['on_site', 'hybrid', 'remote', 'any'])],
+            'desired_job_titles' => ['nullable', 'array', 'max:20'],
+            'desired_job_titles.*' => ['nullable', 'string', 'max:160'],
+            'preferred_employment_types' => ['nullable', 'array', 'max:5'],
+            'preferred_employment_types.*' => ['nullable', Rule::in(['full_time', 'part_time', 'contract', 'temporary', 'internship'])],
+            'preferred_work_modes' => ['nullable', 'array', 'max:4'],
+            'preferred_work_modes.*' => ['nullable', Rule::in(['on_site', 'hybrid', 'remote', 'any'])],
             'availability' => ['nullable', Rule::in(['immediately', 'two_weeks', 'one_month', 'not_looking'])],
             'job_alerts_enabled' => ['nullable', 'boolean'],
             'profile_searchable' => ['nullable', 'boolean'],
@@ -286,9 +295,9 @@ class AuthController extends Controller
             'skills_text' => ['nullable', 'string', 'max:2000'],
             'skills_catalog_submitted' => ['sometimes', 'boolean'],
             'hard_skill_ids' => ['sometimes', 'array', 'max:50'],
-            'hard_skill_ids.*' => ['integer', Rule::exists('skills', 'id')->where('type', 'hard')->where('is_active', true)->where(fn ($query) => $query->where('is_builtin', true)->orWhere('created_by_job_seeker_id', $jobSeekerId))],
+            'hard_skill_ids.*' => ['integer', Rule::exists('skills', 'id')->where('type', 'hard')->where('is_active', true)->where(fn($query) => $query->where('is_builtin', true)->orWhere('created_by_job_seeker_id', $jobSeekerId))],
             'soft_skill_ids' => ['sometimes', 'array', 'max:50'],
-            'soft_skill_ids.*' => ['integer', Rule::exists('skills', 'id')->where('type', 'soft')->where('is_active', true)->where(fn ($query) => $query->where('is_builtin', true)->orWhere('created_by_job_seeker_id', $jobSeekerId))],
+            'soft_skill_ids.*' => ['integer', Rule::exists('skills', 'id')->where('type', 'soft')->where('is_active', true)->where(fn($query) => $query->where('is_builtin', true)->orWhere('created_by_job_seeker_id', $jobSeekerId))],
             'languages_text' => ['nullable', 'string', 'max:1000'],
             'bio' => ['nullable', 'string', 'max:5000'],
             'profile_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
@@ -305,11 +314,14 @@ class AuthController extends Controller
             'educations.*.institution' => ['required', 'string', 'max:180'],
             'educations.*.qualification' => ['nullable', 'string', 'max:160'],
             'educations.*.field_of_study' => ['nullable', 'string', 'max:160'],
-            'educations.*.started_year' => ['nullable', 'integer', 'min:1900', 'max:'.now()->year],
-            'educations.*.graduated_year' => ['nullable', 'integer', 'min:1900', 'max:'.(now()->year + 10)],
+            'educations.*.started_year' => ['nullable', 'integer', 'min:1900', 'max:' . now()->year],
+            'educations.*.graduated_year' => ['nullable', 'integer', 'min:1900', 'max:' . (now()->year + 10)],
             'educations.*.description' => ['nullable', 'string', 'max:3000'],
         ]);
         $this->validateSalaryRange($attributes);
+        $attributes['desired_job_titles'] = $this->normalizePreferenceValues($attributes['desired_job_titles'] ?? [$attributes['desired_job_title'] ?? null]);
+        $attributes['preferred_employment_types'] = $this->normalizePreferenceValues($attributes['preferred_employment_types'] ?? [$attributes['employment_type'] ?? null]);
+        $attributes['preferred_work_modes'] = $this->normalizePreferenceValues($attributes['preferred_work_modes'] ?? [$attributes['work_mode'] ?? null]);
         $attributes['experiences'] = $this->normalizeExperiences($attributes['experiences'] ?? []);
         $attributes['educations'] = $this->normalizeEducations($attributes['educations'] ?? []);
 
@@ -325,9 +337,12 @@ class AuthController extends Controller
             'phone' => $attributes['phone'] ?? null,
             'professional_title' => $attributes['professional_title'] ?? null,
             'years_experience' => $attributes['years_experience'] ?? null,
-            'desired_job_title' => $attributes['desired_job_title'] ?? null,
-            'employment_type' => $attributes['employment_type'] ?? null,
-            'work_mode' => $attributes['work_mode'] ?? null,
+            'desired_job_title' => $attributes['desired_job_titles'][0] ?? null,
+            'employment_type' => $attributes['preferred_employment_types'][0] ?? null,
+            'work_mode' => $attributes['preferred_work_modes'][0] ?? null,
+            'desired_job_titles' => $attributes['desired_job_titles'],
+            'preferred_employment_types' => $attributes['preferred_employment_types'],
+            'preferred_work_modes' => $attributes['preferred_work_modes'],
             'availability' => $attributes['availability'] ?? null,
             'job_alerts_enabled' => (bool) ($attributes['job_alerts_enabled'] ?? false),
             'profile_searchable' => (bool) ($attributes['profile_searchable'] ?? false),
@@ -375,7 +390,11 @@ class AuthController extends Controller
 
         if ($request->expectsJson()) {
             $freshProfile = $jobSeeker->fresh()->load([
-                'region:id,name,type', 'township:id,name', 'experiences', 'educations', 'skillCatalog:id,name,type',
+                'region:id,name,type',
+                'township:id,name',
+                'experiences',
+                'educations',
+                'skillCatalog:id,name,type',
             ]);
             $profileData = $freshProfile->toArray();
             $profileData['hard_skills'] = $freshProfile->skillCatalog->where('type', 'hard')->values()->map->only(['id', 'name'])->all();
@@ -408,7 +427,11 @@ class AuthController extends Controller
         $seekerProfile = null;
         if ($page === 'profile' && $user?->role === 'job_seeker') {
             $seeker = $user->jobSeeker()->with([
-                'region:id,name,type', 'township:id,name', 'experiences', 'educations', 'skillCatalog:id,name,type',
+                'region:id,name,type',
+                'township:id,name',
+                'experiences',
+                'educations',
+                'skillCatalog:id,name,type',
                 'applications:id,job_id,job_seeker_id,status,submitted_at,created_at',
                 'applications.job:id,employer_id,title,location',
                 'applications.job.employer:id,user_id,company_name',
@@ -418,9 +441,9 @@ class AuthController extends Controller
                 $seekerProfile['hard_skills'] = $seeker->skillCatalog->where('type', 'hard')->values()->map->only(['id', 'name'])->all();
                 $seekerProfile['soft_skills'] = $seeker->skillCatalog->where('type', 'soft')->values()->map->only(['id', 'name'])->all();
                 $seekerProfile['available_skills'] = Skill::query()->where('is_active', true)
-                    ->where(fn ($query) => $query->where('is_builtin', true)->orWhere('created_by_job_seeker_id', $seeker->id))
+                    ->where(fn($query) => $query->where('is_builtin', true)->orWhere('created_by_job_seeker_id', $seeker->id))
                     ->orderBy('type')->orderBy('name')->get(['id', 'name', 'type']);
-                $seekerProfile['employer_reviews_by_id'] = $seeker->employerReviews()->get(['employer_id', 'status', 'rating'])->keyBy('employer_id')->map(fn ($review) => ['status' => $review->status, 'rating' => $review->rating]);
+                $seekerProfile['employer_reviews_by_id'] = $seeker->employerReviews()->get(['employer_id', 'status', 'rating'])->keyBy('employer_id')->map(fn($review) => ['status' => $review->status, 'rating' => $review->rating]);
                 $seekerProfile['profile_photo_url'] = $seeker->profile_photo_path
                     ? Storage::disk('public')->url($seeker->profile_photo_path)
                     : null;
@@ -457,18 +480,30 @@ class AuthController extends Controller
     private function parseTags(string $value): array
     {
         return collect(preg_split('/[,\n]+/', $value) ?: [])
-            ->map(fn ($tag) => trim($tag))
+            ->map(fn($tag) => trim($tag))
             ->filter()
-            ->unique(fn ($tag) => mb_strtolower($tag))
+            ->unique(fn($tag) => mb_strtolower($tag))
             ->take(50)
+            ->values()
+            ->all();
+    }
+
+    private function normalizePreferenceValues(array $values): array
+    {
+        return collect($values)
+            ->map(fn($value) => is_string($value) ? trim($value) : '')
+            ->filter()
+            ->unique(fn($value) => mb_strtolower($value))
             ->values()
             ->all();
     }
 
     private function validateSalaryRange(array $attributes): void
     {
-        if (isset($attributes['expected_salary_min'], $attributes['expected_salary_max'])
-            && $attributes['expected_salary_min'] > $attributes['expected_salary_max']) {
+        if (
+            isset($attributes['expected_salary_min'], $attributes['expected_salary_max'])
+            && $attributes['expected_salary_min'] > $attributes['expected_salary_max']
+        ) {
             throw ValidationException::withMessages([
                 'expected_salary_max' => 'Maximum salary must be greater than or equal to the minimum salary.',
             ]);
@@ -477,16 +512,16 @@ class AuthController extends Controller
 
     private function normalizeExperiences(array $experiences): array
     {
-        return collect($experiences)->values()->map(fn (array $row, int $index) => [
+        return collect($experiences)->values()->map(fn(array $row, int $index) => [
             ...$row,
             'is_current' => (bool) ($row['is_current'] ?? false),
-            'ended_on' => ! empty($row['is_current']) ? null : ($row['ended_on'] ?? null),
+            'ended_on' => !empty($row['is_current']) ? null : ($row['ended_on'] ?? null),
             'sort_order' => $index,
         ])->all();
     }
 
     private function normalizeEducations(array $educations): array
     {
-        return collect($educations)->values()->map(fn (array $row, int $index) => [...$row, 'sort_order' => $index])->all();
+        return collect($educations)->values()->map(fn(array $row, int $index) => [...$row, 'sort_order' => $index])->all();
     }
 }

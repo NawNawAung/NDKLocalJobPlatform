@@ -32,7 +32,9 @@ use Illuminate\Validation\Rules\File;
 
 class BillingController extends Controller
 {
-    public function __construct(private readonly EmployerEntitlementService $entitlements, private readonly AdminAuditLogger $audit) {}
+    public function __construct(private readonly EmployerEntitlementService $entitlements, private readonly AdminAuditLogger $audit)
+    {
+    }
 
     private function employer(Request $request): Employer
     {
@@ -53,18 +55,22 @@ class BillingController extends Controller
         $employer = $this->employer($request);
         $plan = $this->entitlements->currentPlan($employer);
         $subscription = $this->entitlements->currentSubscription($employer);
-        $planFeatures = fn (PricingPlan $source) => $source->features
-            ->reject(fn (PlanFeature $feature) => in_array($feature->feature_key, ['candidate_preview_limit', 'candidate_search', 'candidate_contact_view'], true))
-            ->mapWithKeys(fn (PlanFeature $feature) => [$feature->feature_key => $feature->feature_value]);
+        $planFeatures = fn(PricingPlan $source) => $source->features
+            ->reject(fn(PlanFeature $feature) => in_array($feature->feature_key, ['candidate_preview_limit', 'candidate_search', 'candidate_contact_view'], true))
+            ->mapWithKeys(fn(PlanFeature $feature) => [$feature->feature_key => $feature->feature_value]);
         $jobLimit = (int) ($plan?->feature('max_active_jobs', 1) ?? 1);
         $cvLimit = (int) ($plan?->feature('candidate_cv_downloads', 0) ?? 0);
         $periodStart = $this->entitlements->monthStart();
 
         return response()->json([
             'plan' => $plan ? [
-                'id' => $plan->id, 'name' => $plan->name, 'slug' => $plan->slug,
-                'description' => $plan->description, 'price_amount' => $plan->price_amount,
-                'currency' => $plan->currency, 'billing_interval' => $plan->billing_interval,
+                'id' => $plan->id,
+                'name' => $plan->name,
+                'slug' => $plan->slug,
+                'description' => $plan->description,
+                'price_amount' => $plan->price_amount,
+                'currency' => $plan->currency,
+                'billing_interval' => $plan->billing_interval,
                 'features' => $planFeatures($plan),
                 'subscription_ends_at' => $subscription?->ends_at?->toIso8601String(),
             ] : null,
@@ -76,48 +82,67 @@ class BillingController extends Controller
                 'period_start' => $periodStart->toDateString(),
             ],
             'plans' => PricingPlan::query()->where('is_active', true)->orderBy('sort_order')->with('features')->get()
-                ->map(fn (PricingPlan $item) => [
-                    'id' => $item->id, 'name' => $item->name, 'slug' => $item->slug,
-                    'description' => $item->description, 'price_amount' => $item->price_amount,
-                    'currency' => $item->currency, 'billing_interval' => $item->billing_interval,
+                ->map(fn(PricingPlan $item) => [
+                    'id' => $item->id,
+                    'name' => $item->name,
+                    'slug' => $item->slug,
+                    'description' => $item->description,
+                    'price_amount' => $item->price_amount,
+                    'currency' => $item->currency,
+                    'billing_interval' => $item->billing_interval,
                     'features' => $planFeatures($item),
                 ]),
             'products' => BillingProduct::query()->where('is_active', true)->orderBy('sort_order')->get()
-                ->map(fn (BillingProduct $product) => [
-                    'slug' => $product->slug, 'name' => $product->name, 'description' => $product->description,
-                    'product_type' => $product->product_type, 'price_amount' => $product->price_amount,
-                    'currency' => $product->currency, 'duration_days' => $product->duration_days,
+                ->map(fn(BillingProduct $product) => [
+                    'slug' => $product->slug,
+                    'name' => $product->name,
+                    'description' => $product->description,
+                    'product_type' => $product->product_type,
+                    'price_amount' => $product->price_amount,
+                    'currency' => $product->currency,
+                    'duration_days' => $product->duration_days,
                     'slots' => $product->product_type === 'job_promotion' ? (int) data_get($product->metadata, 'slots', 1) : null,
                     'package_validity_days' => $product->product_type === 'job_promotion' ? (int) data_get($product->metadata, 'package_validity_days', 90) : null,
                 ]),
             'jobs' => $employer->jobs()->where('status', 'published')->orderBy('title')->get(['id', 'title']),
             'featured_packages' => $employer->featuredJobPackages()->with(['orderItem', 'promotions.job:id,title'])
-                ->latest('purchased_at')->get()->map(fn ($package) => [
-                    'id' => $package->id, 'slots_total' => $package->slots_total,
-                    'slots_remaining' => $package->slots_remaining, 'slots_used' => $package->slots_used,
+                ->latest('purchased_at')->get()->map(fn($package) => [
+                    'id' => $package->id,
+                    'slots_total' => $package->slots_total,
+                    'slots_remaining' => $package->slots_remaining,
+                    'slots_used' => $package->slots_used,
                     'promotion_duration_days' => $package->promotion_duration_days,
                     'purchased_at' => $package->purchased_at?->toIso8601String(),
                     'expires_at' => $package->expires_at?->toIso8601String(),
                     'expired' => $package->expires_at->isPast(),
-                    'promotions' => $package->promotions->map(fn (JobPromotion $promotion) => [
-                        'job_title' => $promotion->job?->title, 'status' => $promotion->status,
-                        'starts_at' => $promotion->starts_at?->toIso8601String(), 'ends_at' => $promotion->ends_at?->toIso8601String(),
+                    'promotions' => $package->promotions->map(fn(JobPromotion $promotion) => [
+                        'job_title' => $promotion->job?->title,
+                        'status' => $promotion->status,
+                        'starts_at' => $promotion->starts_at?->toIso8601String(),
+                        'ends_at' => $promotion->ends_at?->toIso8601String(),
                     ]),
                 ]),
             'orders' => $employer->orders()->with(['items', 'payments.refunds', 'invoice'])->latest()->limit(20)->get()
-                ->map(fn (Order $order) => [
-                    'id' => $order->id, 'order_number' => $order->order_number, 'status' => $order->status,
-                    'currency' => $order->currency, 'total_amount' => $order->total_amount,
+                ->map(fn(Order $order) => [
+                    'id' => $order->id,
+                    'order_number' => $order->order_number,
+                    'status' => $order->status,
+                    'currency' => $order->currency,
+                    'total_amount' => $order->total_amount,
                     'created_at' => $order->created_at?->toIso8601String(),
-                    'items' => $order->items->map(fn (OrderItem $item) => ['name' => $item->item_name, 'quantity' => $item->quantity]),
+                    'items' => $order->items->map(fn(OrderItem $item) => ['name' => $item->item_name, 'quantity' => $item->quantity]),
                     'latest_payment_status' => $order->payments->sortByDesc('id')->first()?->status,
                     'cancelled_at' => $order->cancelled_at?->toIso8601String(),
-                    'payments' => $order->payments->sortByDesc('id')->map(fn (Payment $payment) => [
-                        'id' => $payment->id, 'status' => $payment->status, 'method' => $payment->payment_method,
-                        'reference' => $payment->reference_number, 'submitted_at' => $payment->submitted_at?->toIso8601String(),
-                        'paid_at' => $payment->paid_at?->toIso8601String(), 'failed_at' => $payment->failed_at?->toIso8601String(),
+                    'payments' => $order->payments->sortByDesc('id')->map(fn(Payment $payment) => [
+                        'id' => $payment->id,
+                        'status' => $payment->status,
+                        'method' => $payment->payment_method,
+                        'reference' => $payment->reference_number,
+                        'submitted_at' => $payment->submitted_at?->toIso8601String(),
+                        'paid_at' => $payment->paid_at?->toIso8601String(),
+                        'failed_at' => $payment->failed_at?->toIso8601String(),
                         'failure_reason' => $payment->failure_reason,
-                        'refunds' => $payment->refunds->map(fn (Refund $refund) => ['amount' => $refund->amount, 'currency' => $refund->currency, 'reason' => $refund->reason, 'reference_number' => $refund->reference_number, 'processed_at' => $refund->processed_at?->toIso8601String()]),
+                        'refunds' => $payment->refunds->map(fn(Refund $refund) => ['amount' => $refund->amount, 'currency' => $refund->currency, 'reason' => $refund->reason, 'reference_number' => $refund->reference_number, 'processed_at' => $refund->processed_at?->toIso8601String()]),
                     ])->values(),
                     'invoice_id' => $order->invoice?->id,
                 ]),
@@ -140,16 +165,16 @@ class BillingController extends Controller
             'job_id' => ['nullable', 'integer'],
             'promotion_code' => ['nullable', 'string', 'max:40'],
         ]);
-        abort_if(! empty($data['plan_slug']) && ! empty($data['product_slug']), 422, 'Choose one plan or one add-on per order.');
+        abort_if(!empty($data['plan_slug']) && !empty($data['product_slug']), 422, 'Choose one plan or one add-on per order.');
 
         $item = null;
         $plan = null;
         $product = null;
         $job = null;
-        if (! empty($data['plan_slug'])) {
+        if (!empty($data['plan_slug'])) {
             $plan = PricingPlan::query()->where('slug', $data['plan_slug'])->where('is_active', true)->firstOrFail();
             abort_if($plan->billing_interval === 'custom' || $plan->price_amount <= 0, 422, 'This plan requires a custom quote or is already free.');
-            $item = ['type' => 'subscription', 'name' => $plan->name.' plan', 'amount' => $plan->price_amount, 'plan' => $plan];
+            $item = ['type' => 'subscription', 'name' => $plan->name . ' plan', 'amount' => $plan->price_amount, 'plan' => $plan];
         } else {
             $product = BillingProduct::query()->where('slug', $data['product_slug'])->where('is_active', true)->firstOrFail();
             abort_unless(in_array($product->product_type, ['job_promotion', 'company_promotion'], true), 422, 'This product is not available for employer checkout.');
@@ -189,7 +214,7 @@ class BillingController extends Controller
             }
 
             $order = Order::create([
-                'order_number' => 'NDK-'.now()->format('Ymd').'-'.Str::upper(Str::random(8)),
+                'order_number' => 'NDK-' . now()->format('Ymd') . '-' . Str::upper(Str::random(8)),
                 'user_id' => $request->user()->id,
                 'employer_id' => $employer->id,
                 'status' => 'pending_payment',
@@ -198,9 +223,11 @@ class BillingController extends Controller
                 'discount_amount' => $discount,
                 'total_amount' => $subtotal - $discount,
                 'billing_snapshot' => array_filter([
-                    'contact_name' => $request->user()->name, 'contact_email' => $request->user()->email,
-                    'company_name' => $employer->company_name, 'promotion_id' => $promotion?->id,
-                ], fn ($value) => $value !== null),
+                    'contact_name' => $request->user()->name,
+                    'contact_email' => $request->user()->email,
+                    'company_name' => $employer->company_name,
+                    'promotion_id' => $promotion?->id,
+                ], fn($value) => $value !== null),
             ]);
             $orderItem = $order->items()->create([
                 'pricing_plan_id' => $plan?->id,
@@ -239,9 +266,13 @@ class BillingController extends Controller
             abort_if($alreadyFeatured, 422, 'This job already has an active featured placement.');
 
             $promotion = JobPromotion::create([
-                'job_id' => $job->id, 'employer_id' => $employer->id,
-                'order_item_id' => $locked->order_item_id, 'promotion_type' => 'featured', 'status' => 'active',
-                'starts_at' => now(), 'ends_at' => now()->addDays($locked->promotion_duration_days),
+                'job_id' => $job->id,
+                'employer_id' => $employer->id,
+                'order_item_id' => $locked->order_item_id,
+                'promotion_type' => 'featured',
+                'status' => 'active',
+                'starts_at' => now(),
+                'ends_at' => now()->addDays($locked->promotion_duration_days),
                 'metadata' => ['package_id' => $locked->id, 'source' => 'featured_job_package'],
             ]);
             $locked->decrement('slots_remaining');
@@ -249,10 +280,15 @@ class BillingController extends Controller
             return $promotion;
         });
 
-        return response()->json(['message' => 'Featured placement activated for your job.', 'promotion' => [
-            'id' => $promotion->id, 'status' => $promotion->status,
-            'starts_at' => $promotion->starts_at?->toIso8601String(), 'ends_at' => $promotion->ends_at?->toIso8601String(),
-        ]], 201);
+        return response()->json([
+            'message' => 'Featured placement activated for your job.',
+            'promotion' => [
+                'id' => $promotion->id,
+                'status' => $promotion->status,
+                'starts_at' => $promotion->starts_at?->toIso8601String(),
+                'ends_at' => $promotion->ends_at?->toIso8601String(),
+            ]
+        ], 201);
     }
 
     public function submitPayment(Request $request, Order $order): JsonResponse
@@ -325,23 +361,28 @@ class BillingController extends Controller
             'status' => ['nullable', Rule::in(['pending', 'processing', 'paid', 'failed', 'partially_refunded', 'refunded'])],
         ]);
         $payments = Payment::query()->with(['user:id,name,email', 'order.employer:id,company_name', 'order.items', 'reviewer:id,name', 'refunds'])
-            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
+            ->when($filters['status'] ?? null, fn($query, $status) => $query->where('status', $status))
             ->when($filters['q'] ?? null, function ($query, $term) {
                 $query->where(function ($match) use ($term) {
                     $match->where('reference_number', 'like', "%{$term}%")
-                        ->orWhereHas('user', fn ($user) => $user->where('name', 'like', "%{$term}%")->orWhere('email', 'like', "%{$term}%"))
-                        ->orWhereHas('order', fn ($order) => $order->where('order_number', 'like', "%{$term}%")
-                            ->orWhereHas('employer', fn ($employer) => $employer->where('company_name', 'like', "%{$term}%")));
+                        ->orWhereHas('user', fn($user) => $user->where('name', 'like', "%{$term}%")->orWhere('email', 'like', "%{$term}%"))
+                        ->orWhereHas('order', fn($order) => $order->where('order_number', 'like', "%{$term}%")
+                            ->orWhereHas('employer', fn($employer) => $employer->where('company_name', 'like', "%{$term}%")));
                 });
             })
             ->latest()->paginate(40)->withQueryString();
 
         return response()->json([
-            'payments' => $payments->through(fn (Payment $payment) => [
-                'id' => $payment->id, 'status' => $payment->status, 'method' => $payment->payment_method,
-                'reference' => $payment->reference_number, 'amount' => $payment->amount, 'currency' => $payment->currency,
+            'payments' => $payments->through(fn(Payment $payment) => [
+                'id' => $payment->id,
+                'status' => $payment->status,
+                'method' => $payment->payment_method,
+                'reference' => $payment->reference_number,
+                'amount' => $payment->amount,
+                'currency' => $payment->currency,
                 'proof_url' => $payment->proof_path ? "/api/admin/billing/payments/{$payment->id}/proof" : null,
-                'submitted_at' => $payment->submitted_at?->toIso8601String(), 'failure_reason' => $payment->failure_reason,
+                'submitted_at' => $payment->submitted_at?->toIso8601String(),
+                'failure_reason' => $payment->failure_reason,
                 'customer' => ['name' => $payment->user?->name, 'email' => $payment->user?->email],
                 'company' => $payment->order?->employer?->company_name,
                 'order' => ['id' => $payment->order?->id, 'number' => $payment->order?->order_number, 'status' => $payment->order?->status, 'items' => $payment->order?->items->pluck('item_name') ?? []],
@@ -349,7 +390,7 @@ class BillingController extends Controller
                 'reviewed_at' => $payment->paid_at?->toIso8601String() ?? $payment->failed_at?->toIso8601String(),
                 'refund_total' => (int) $payment->refunds->where('status', 'processed')->sum('amount'),
                 'refund_remaining' => max(0, (int) $payment->amount - (int) $payment->refunds->where('status', 'processed')->sum('amount')),
-                'refunds' => $payment->refunds->map(fn (Refund $refund) => ['amount' => $refund->amount, 'reason' => $refund->reason, 'reference_number' => $refund->reference_number, 'processed_at' => $refund->processed_at?->toIso8601String()]),
+                'refunds' => $payment->refunds->map(fn(Refund $refund) => ['amount' => $refund->amount, 'reason' => $refund->reason, 'reference_number' => $refund->reference_number, 'processed_at' => $refund->processed_at?->toIso8601String()]),
             ]),
         ]);
     }
@@ -385,9 +426,9 @@ class BillingController extends Controller
             }
 
             $promotionId = $payment->order->billing_snapshot['promotion_id'] ?? null;
-            if ($promotionId && ! $payment->order->promotionRedemption) {
+            if ($promotionId && !$payment->order->promotionRedemption) {
                 $promotion = Promotion::query()->lockForUpdate()->findOrFail($promotionId);
-                abort_if(! $promotion->is_active || ($promotion->max_redemptions !== null && $promotion->redemptions_count >= $promotion->max_redemptions), 422, 'This promotion code is no longer available. Reject this payment receipt and ask the employer to create a new order.');
+                abort_if(!$promotion->is_active || ($promotion->max_redemptions !== null && $promotion->redemptions_count >= $promotion->max_redemptions), 422, 'This promotion code is no longer available. Reject this payment receipt and ask the employer to create a new order.');
                 abort_if($promotion->redemptions()->where('user_id', $payment->order->user_id)->exists(), 422, 'This user has already redeemed the promotion code.');
             }
 
@@ -395,7 +436,7 @@ class BillingController extends Controller
             $order = $payment->order;
             $order->update(['status' => 'paid', 'paid_at' => now()]);
             $invoice = Invoice::firstOrCreate(['order_id' => $order->id], [
-                'invoice_number' => 'INV-'.now()->format('Ymd').'-'.Str::upper(Str::random(8)),
+                'invoice_number' => 'INV-' . now()->format('Ymd') . '-' . Str::upper(Str::random(8)),
                 'user_id' => $order->user_id,
                 'status' => 'paid',
                 'currency' => $order->currency,
@@ -419,12 +460,16 @@ class BillingController extends Controller
                     $start = $prior && $prior->ends_at->isFuture() ? $prior->ends_at->copy() : now();
                     $duration = (int) ($item->product?->duration_days ?? 7);
                     JobPromotion::create([
-                        'job_id' => $item->job_id, 'employer_id' => $order->employer_id, 'order_item_id' => $item->id,
-                        'promotion_type' => $type, 'status' => $start->isFuture() ? 'scheduled' : 'active',
-                        'starts_at' => $start, 'ends_at' => $start->copy()->addDays($duration),
+                        'job_id' => $item->job_id,
+                        'employer_id' => $order->employer_id,
+                        'order_item_id' => $item->id,
+                        'promotion_type' => $type,
+                        'status' => $start->isFuture() ? 'scheduled' : 'active',
+                        'starts_at' => $start,
+                        'ends_at' => $start->copy()->addDays($duration),
                         'metadata' => ['product_name' => $item->item_name],
                     ]);
-                } elseif ($item->item_type === 'job_promotion' && ! $item->job && $item->product && $order->employer) {
+                } elseif ($item->item_type === 'job_promotion' && !$item->job && $item->product && $order->employer) {
                     abort_if($item->featuredJobPackage()->exists(), 422, 'This featured-job package has already been fulfilled.');
                     $snapshot = $item->item_snapshot ?? [];
                     $metadata = $snapshot['metadata'] ?? $item->product->metadata ?? [];
@@ -432,9 +477,12 @@ class BillingController extends Controller
                     $promotionDuration = max(1, min(90, (int) ($snapshot['duration_days'] ?? $item->product->duration_days ?? 7)));
                     $validity = max(1, min(365, (int) data_get($metadata, 'package_validity_days', 90)));
                     \App\Models\FeaturedJobPackage::create([
-                        'employer_id' => $order->employer_id, 'order_item_id' => $item->id,
-                        'slots_total' => $slots, 'slots_remaining' => $slots,
-                        'promotion_duration_days' => $promotionDuration, 'purchased_at' => now(),
+                        'employer_id' => $order->employer_id,
+                        'order_item_id' => $item->id,
+                        'slots_total' => $slots,
+                        'slots_remaining' => $slots,
+                        'promotion_duration_days' => $promotionDuration,
+                        'purchased_at' => now(),
                         'expires_at' => now()->addDays($validity),
                     ]);
                 } elseif ($item->item_type === 'company_promotion' && $item->product && $order->employer) {
@@ -443,7 +491,7 @@ class BillingController extends Controller
                     abort_unless($placement === AdCampaign::COMPANY_SPOTLIGHT, 422, 'The company promotion placement is not available.');
                     $prior = AdCampaign::query()->where('employer_id', $order->employer_id)->where('placement', $placement)
                         ->whereIn('status', ['active', 'scheduled'])->where('ends_at', '>', now())
-                        ->where(fn ($query) => $query->whereNull('impression_limit')->orWhereColumn('impressions_count', '<', 'impression_limit'))
+                        ->where(fn($query) => $query->whereNull('impression_limit')->orWhereColumn('impressions_count', '<', 'impression_limit'))
                         ->latest('ends_at')->first();
                     $start = $prior && $prior->ends_at->isFuture() ? $prior->ends_at->copy() : now();
                     $duration = (int) ($item->product->duration_days ?? 7);
@@ -464,7 +512,7 @@ class BillingController extends Controller
             $promotionCode = $order->billing_snapshot['promotion_id'] ?? null;
             if ($promotionCode) {
                 $promotion = Promotion::query()->lockForUpdate()->find($promotionCode);
-                if ($promotion && ! $order->promotionRedemption) {
+                if ($promotion && !$order->promotionRedemption) {
                     PromotionRedemption::create(['promotion_id' => $promotion->id, 'order_id' => $order->id, 'user_id' => $order->user_id, 'discount_amount' => $order->discount_amount, 'redeemed_at' => now()]);
                     $promotion->increment('redemptions_count');
                 }
@@ -493,14 +541,24 @@ class BillingController extends Controller
             default => null,
         };
         $subscription = Subscription::create([
-            'employer_id' => $employer->id, 'pricing_plan_id' => $plan->id, 'status' => 'active',
-            'price_amount' => $item->total_amount, 'currency' => $item->order->currency,
-            'billing_interval' => $plan->billing_interval, 'starts_at' => $startsAt, 'ends_at' => $endsAt,
+            'employer_id' => $employer->id,
+            'pricing_plan_id' => $plan->id,
+            'status' => 'active',
+            'price_amount' => $item->total_amount,
+            'currency' => $item->order->currency,
+            'billing_interval' => $plan->billing_interval,
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
         ]);
         SubscriptionItem::create([
-            'subscription_id' => $subscription->id, 'order_item_id' => $item->id, 'pricing_plan_id' => $plan->id,
-            'price_amount' => $item->total_amount, 'currency' => $item->order->currency,
-            'starts_at' => $startsAt, 'ends_at' => $endsAt, 'status' => 'active',
+            'subscription_id' => $subscription->id,
+            'order_item_id' => $item->id,
+            'pricing_plan_id' => $plan->id,
+            'price_amount' => $item->total_amount,
+            'currency' => $item->order->currency,
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
+            'status' => 'active',
         ]);
     }
 
@@ -543,8 +601,10 @@ class BillingController extends Controller
     {
         $employer = $this->employer($request);
         $data = $request->validate([
-            'keyword' => ['nullable', 'string', 'max:100'], 'region_id' => ['nullable', 'integer', 'exists:regions,id'],
-            'township_id' => ['nullable', 'integer', 'exists:townships,id'], 'experience_min' => ['nullable', 'integer', 'min:0', 'max:60'],
+            'keyword' => ['nullable', 'string', 'max:100'],
+            'region_id' => ['nullable', 'integer', 'exists:regions,id'],
+            'township_id' => ['nullable', 'integer', 'exists:townships,id'],
+            'experience_min' => ['nullable', 'integer', 'min:0', 'max:60'],
             'employment_type' => ['nullable', Rule::in(['full_time', 'part_time', 'contract', 'temporary', 'internship'])],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
@@ -554,22 +614,25 @@ class BillingController extends Controller
                 $query->where(function ($q) use ($keyword) {
                     $q->where('professional_title', 'like', "%{$keyword}%")
                         ->orWhere('desired_job_title', 'like', "%{$keyword}%")
+                        ->orWhere('desired_job_titles', 'like', "%{$keyword}%")
                         ->orWhereJsonContains('skills', $keyword);
                 });
             })
-            ->when($data['region_id'] ?? null, fn ($query, $id) => $query->where('region_id', $id))
-            ->when($data['township_id'] ?? null, fn ($query, $id) => $query->where('township_id', $id))
-            ->when(isset($data['experience_min']), fn ($query) => $query->where('years_experience', '>=', $data['experience_min']))
-            ->when($data['employment_type'] ?? null, fn ($query, $type) => $query->where('employment_type', $type))
+            ->when($data['region_id'] ?? null, fn($query, $id) => $query->where('region_id', $id))
+            ->when($data['township_id'] ?? null, fn($query, $id) => $query->where('township_id', $id))
+            ->when(isset($data['experience_min']), fn($query) => $query->where('years_experience', '>=', $data['experience_min']))
+            ->when($data['employment_type'] ?? null, fn($query, $type) => $query->where(fn($matches) => $matches
+                ->whereJsonContains('preferred_employment_types', $type)
+                ->orWhere('employment_type', $type)))
             ->orderByDesc('updated_at');
         $candidates = $query->paginate(30)->withQueryString();
 
         return response()->json([
-            'candidates' => $candidates->getCollection()->map(fn ($candidate) => [
+            'candidates' => $candidates->getCollection()->map(fn($candidate) => [
                 'id' => $candidate->id,
                 'name' => $candidate->user?->name,
                 'email' => $candidate->user?->email,
-                'title' => $candidate->professional_title ?: $candidate->desired_job_title,
+                'title' => $candidate->professional_title ?: collect($candidate->desired_job_titles ?: [$candidate->desired_job_title])->filter()->join(', '),
                 'experience' => $candidate->years_experience,
                 'skills' => $candidate->skills ?? [],
                 'bio' => $candidate->bio,
@@ -580,6 +643,8 @@ class BillingController extends Controller
                 'social_links' => $candidate->social_links ?? [],
                 'employment_type' => $candidate->employment_type,
                 'work_mode' => $candidate->work_mode,
+                'employment_types' => $candidate->preferred_employment_types ?: array_values(array_filter([$candidate->employment_type])),
+                'work_modes' => $candidate->preferred_work_modes ?: array_values(array_filter([$candidate->work_mode])),
             ]),
             'pagination' => [
                 'current_page' => $candidates->currentPage(),
