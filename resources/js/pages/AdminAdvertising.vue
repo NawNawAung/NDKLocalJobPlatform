@@ -198,7 +198,6 @@ onMounted(() => load());
             </header>
 
             <p v-if="error" class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{{ $t(error) }}</p>
-            <p v-if="notice" class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{{ $t(notice) }}</p>
 
             <div class="mb-6 grid items-start gap-6 xl:grid-cols-2">
             <section class="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">

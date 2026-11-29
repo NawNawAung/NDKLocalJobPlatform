@@ -19,6 +19,7 @@ import CompanyDirectory from './pages/CompanyDirectory.vue';
 import CompanyProfile from './pages/CompanyProfile.vue';
 import AdminAdvertising from './pages/AdminAdvertising.vue';
 import AuthPromptModal from './components/AuthPromptModal.vue';
+import ToastViewport from './components/ToastViewport.vue';
 import SiteHeader from './components/SiteHeader.vue';
 import SiteFooter from './components/SiteFooter.vue';
 import { t } from './i18n.js';
@@ -101,6 +102,7 @@ const app = createApp({
                 open: authPromptState.open,
                 context: authPromptState.context,
             }),
+            h(ToastViewport),
         ]);
     },
 });

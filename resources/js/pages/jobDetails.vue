@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { requestAuthentication } from '../authPrompt.js';
+import { showNotification } from '../notifications.js';
 
 const bootstrap = window.__AUTH_BOOTSTRAP__ ?? {};
 const authenticated = Boolean(bootstrap.authenticated);
@@ -107,7 +108,6 @@ async function submitApplication() {
         const { data } = await window.axios.post(`/api/jobs/${job.value.id}/applications`, payload, { headers: { 'Content-Type': 'multipart/form-data' }, authPromptContext: 'apply' });
         hasApplied.value = true;
         applicationStatus.value = data.application.status;
-        notice.value = data.message;
     } catch (exception) {
         if (exception.response?.status !== 401) {
             error.value = exception.response?.data?.errors
@@ -131,7 +131,6 @@ async function toggleSaved() {
     try {
         await window.axios.request({ method: saved.value ? 'delete' : 'post', url: `/api/jobs/${job.value.id}/save`, authPromptContext: 'save' });
         saved.value = !saved.value;
-        notice.value = saved.value ? 'Job saved to your profile.' : 'Job removed from your saved list.';
     } catch (exception) {
         if (exception.response?.status !== 401) error.value = exception.response?.data?.message ?? 'Could not update your saved jobs.';
     }
@@ -162,9 +161,9 @@ async function shareJob() {
     const shareData = { title: job.value.title, text: `Job opening: ${job.value.title}`, url: window.location.href };
     try {
         if (navigator.share) await navigator.share(shareData);
-        else { await navigator.clipboard.writeText(shareData.url); notice.value = 'Job link copied.'; }
+        else { await navigator.clipboard.writeText(shareData.url); showNotification('success', 'Job link copied.'); }
     } catch (exception) {
-        if (exception.name !== 'AbortError') error.value = 'Could not share this job link.';
+        if (exception.name !== 'AbortError') showNotification('error', 'Could not share this job link.');
     }
 }
 
@@ -192,7 +191,6 @@ async function submitReport() {
             reason: reportReason.value,
             details: reportDetails.value.trim() || null,
         }, { authPromptContext: 'report' });
-        notice.value = data.message;
         reporting.value = false;
         closeReportDialog();
     } catch (exception) {
@@ -250,7 +248,7 @@ onUnmounted(() => { window.removeEventListener('hashchange', onHashChange); wind
             <div v-if="error && !job && !loading" class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900" role="alert">{{ $t(error) }}<a href="/jobs" class="ml-2 font-semibold underline">{{ $t('Browse jobs') }}</a></div>
             <div v-else-if="loading" class="mt-6 rounded-xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">{{ $t('Loading job details…') }}</div>
             <template v-else-if="job">
-                <p v-if="error" class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{{ $t(error) }}</p><p v-if="notice" class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{{ $t(notice) }}</p>
+                <p v-if="error" class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{{ $t(error) }}</p>
                 <div class="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_310px]">
                     <div class="space-y-5">
                         <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">

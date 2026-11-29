@@ -316,7 +316,6 @@ onUnmounted(() => {
                     </form>
                     <p class="mt-2 text-[11px] text-slate-400">Enter to send · Shift+Enter for a new line · Up to 5 files, 10 MB each</p>
                     <p v-if="errorMessage" class="mt-2 text-sm text-red-700" role="alert">{{ $t(errorMessage) }}</p>
-                    <p v-else-if="successMessage" class="mt-2 text-sm text-emerald-700" role="status">{{ $t(successMessage) }}</p>
                 </div>
             </div>
             <div v-else class="hidden min-w-0 flex-1 items-center justify-center bg-slate-50/50 p-8 text-center md:flex">
