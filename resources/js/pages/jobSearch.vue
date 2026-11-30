@@ -256,7 +256,10 @@ onMounted(async () => {
                         <article v-for="job in jobs" :key="job.id" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 hover:shadow-md sm:p-6">
                             <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                                 <div class="min-w-0">
-                                    <a :href="`/companies/${job.company_id}`" class="inline-block text-xs font-semibold uppercase tracking-wide text-[var(--brand-primary)] hover:underline">{{ job.company }}</a>
+                                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                        <a :href="`/companies/${job.company_id}`" class="text-xs font-semibold uppercase tracking-wide text-[var(--brand-primary)] hover:underline">{{ job.company }}</a>
+                                        <span v-if="job.company_is_verified" class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800"><i class="ti ti-circle-check" aria-hidden="true" />{{ $t('Verified employer') }}</span>
+                                    </div>
                                     <p v-if="job.company_rating" class="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><i class="ti ti-star-filled" aria-hidden="true"/>{{ Number(job.company_rating).toFixed(1) }} <span class="font-normal text-slate-500">({{ job.company_review_count }} {{ $t('reviews') }})</span></p>
                                     <h2 class="mt-1 text-lg font-bold text-[var(--brand-ink)]">{{ job.title }}</h2>
                                     <span v-if="job.is_featured" class="mt-2 inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-bold text-blue-900"><i class="ti ti-star-filled" aria-hidden="true"/>{{ $t('Featured') }}</span>

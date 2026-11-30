@@ -57,11 +57,9 @@ onUnmounted(() => {
 const userInitials = computed(() => currentUserName.value.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase());
 const profileActions = computed(() => {
     if (props.userRole === 'job_seeker') return [
-        { label: t('View profile'), href: '/profile', icon: 'ti-user' },
         { label: t('Edit profile'), href: '/profile#profile-form', icon: 'ti-edit' },
     ];
     if (props.userRole === 'employer') return [
-        { label: t('Employer dashboard'), href: '/#dashboard', icon: 'ti-layout-dashboard' },
         { label: t('Edit company profile'), href: '/#dashboard?editProfile=1', icon: 'ti-building' },
     ];
     if (props.userRole === 'admin') return [

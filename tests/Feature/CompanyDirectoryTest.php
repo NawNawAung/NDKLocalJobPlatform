@@ -70,7 +70,7 @@ class CompanyDirectoryTest extends TestCase
 
     public function test_job_search_marks_only_current_featured_promotions_for_the_home_section(): void
     {
-        $company = $this->employer('Featured Test Company', 'Testing featured listings');
+        $company = $this->employer('Featured Test Company', 'Testing featured listings', true);
         $featured = $this->job($company, 'Featured position');
         $regular = $this->job($company, 'Regular position');
 
@@ -87,8 +87,10 @@ class CompanyDirectoryTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.id', $featured->id)
             ->assertJsonPath('data.0.is_featured', true)
+            ->assertJsonPath('data.0.company_is_verified', true)
             ->assertJsonPath('data.1.id', $regular->id)
-            ->assertJsonPath('data.1.is_featured', false);
+            ->assertJsonPath('data.1.is_featured', false)
+            ->assertJsonPath('data.1.company_is_verified', true);
     }
 
     private function employer(string $name, string $description, bool $verified = false, bool $active = true): Employer
