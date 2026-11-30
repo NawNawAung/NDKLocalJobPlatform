@@ -194,7 +194,6 @@ const employerReviewStatuses = ['shortlisted', 'interview', 'offered', 'hired', 
 const reviewDrafts = reactive({});
 const reviewOpenId = ref(null);
 const reviewSavingId = ref(null);
-const reviewError = ref('');
 
 function fieldError(field) { return errors[field]?.[0] ?? ''; }
 function fieldGroupError(field) {
@@ -387,13 +386,11 @@ function toggleEmployerReview(application) {
     const employerId = application.job.employer.id;
     reviewOpenId.value = reviewOpenId.value === employerId ? null : employerId;
     reviewDrafts[employerId] ??= { rating: 5, title: '', review: '' };
-    reviewError.value = '';
 }
 async function submitEmployerReview(application) {
     const employerId = application.job?.employer?.id;
     if (!employerId || reviewSavingId.value) return;
     reviewSavingId.value = employerId;
-    reviewError.value = '';
     try {
         const { data } = await window.axios.post(`/api/applications/${application.id}/employer-review`, reviewDrafts[employerId], { authPromptContext: 'review' });
         profile.employer_reviews_by_id ??= {};
@@ -401,7 +398,7 @@ async function submitEmployerReview(application) {
         reviewOpenId.value = null;
         successMessage.value = data.message;
     } catch (exception) {
-        if (exception.response?.status !== 401) reviewError.value = exception.response?.data?.errors ? Object.values(exception.response.data.errors).flat().join(' ') : exception.response?.data?.message ?? 'Could not submit the employer review.';
+        if (exception.response?.status !== 401) throw exception;
     } finally { reviewSavingId.value = null; }
 }
 </script>
@@ -409,8 +406,6 @@ async function submitEmployerReview(application) {
 <template>
     <section v-if="profile.user.name" class="min-h-[60vh] bg-slate-50 px-4 py-8 pb-32 sm:px-8 sm:py-12 sm:pb-32">
         <div class="mx-auto max-w-6xl">
-            <div v-if="errorMessage" class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{{ $t(errorMessage) }}</div>
-
             <form id="profile-form" novalidate class="space-y-6" @submit.prevent="saveProfile">
                 <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8" aria-labelledby="profile-heading">
                     <div class="flex flex-col gap-6 sm:flex-row sm:items-start">
@@ -629,7 +624,6 @@ async function submitEmployerReview(application) {
                         <button v-else-if="canReviewEmployer(application)" type="button" class="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-900 hover:bg-blue-50" @click="toggleEmployerReview(application)">Rate employer</button>
                         <form v-if="reviewOpenId === application.job?.employer?.id" novalidate class="w-full rounded-xl border border-slate-200 bg-slate-50 p-4" @submit.prevent="submitEmployerReview(application)">
                             <h4 class="font-semibold text-slate-900">Review {{ application.job?.employer?.company_name }}</h4><p class="mt-1 text-xs leading-5 text-slate-600">Reviews are shown publicly only after moderation. One review is allowed per employer.</p>
-                            <p v-if="reviewError" class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{{ reviewError }}</p>
                             <div class="mt-3 grid gap-3 sm:grid-cols-2"><label class="text-xs font-semibold text-slate-600">Rating<select v-model.number="reviewDrafts[application.job.employer.id].rating" required class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 px-3.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"><option v-for="rating in [5,4,3,2,1]" :key="rating" :value="rating">{{ rating }} / 5</option></select></label><label class="text-xs font-semibold text-slate-600">Title (optional)<input v-model="reviewDrafts[application.job.employer.id].title" maxlength="160" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal text-slate-900 px-3.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"></label><label class="text-xs font-semibold text-slate-600 sm:col-span-2">Your experience<textarea v-model="reviewDrafts[application.job.employer.id].review" required minlength="20" maxlength="3000" rows="3" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 px-3.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100" placeholder="Describe your recruitment experience (at least 20 characters)." /></label></div>
                             <button type="submit" :disabled="reviewSavingId === application.job.employer.id" class="mt-3 inline-flex items-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--brand-primary-hover)] disabled:opacity-50"><i v-if="reviewSavingId === application.job.employer.id" class="ti ti-loader-2 animate-spin" aria-hidden="true" />{{ reviewSavingId === application.job.employer.id ? 'Submitting…' : 'Submit review' }}</button>
                         </form>

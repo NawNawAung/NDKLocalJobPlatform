@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { t } from '../i18n.js';
+import { showNotification } from '../notifications.js';
 
 const explorerFilters = reactive({ keyword: '', experience_level: '', location: '', category_id: '', currency: '' });
 const salaryExplorer = ref(null);
@@ -49,7 +50,10 @@ async function loadSalaryExplorer() {
         salaryExplorer.value = payload;
         if (!explorerFilters.currency && payload.filters.currency) explorerFilters.currency = payload.filters.currency;
     } catch (error) {
-        if (error.name !== 'AbortError' && requestId === explorerRequest) salaryExplorerError.value = error.message || 'Salary information could not be loaded.';
+        if (error.name !== 'AbortError' && requestId === explorerRequest) {
+            salaryExplorerError.value = error.message || 'Salary information could not be loaded.';
+            showNotification('error', salaryExplorerError.value);
+        }
     } finally {
         if (requestId === explorerRequest) salaryExplorerLoading.value = false;
     }
@@ -96,7 +100,10 @@ onUnmounted(() => {
                 </div>
 
                 <div v-if="salaryExplorerLoading" class="mt-5 rounded-xl bg-blue-50 px-4 py-5 text-sm text-blue-900" role="status">{{ $t('Loading salary data…') }}</div>
-                <div v-else-if="salaryExplorerError" class="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-800" role="alert">{{ $t(salaryExplorerError) }} <button type="button" class="ml-2 font-semibold underline" @click="loadSalaryExplorer">{{ $t('Try again') }}</button></div>
+                <div v-else-if="salaryExplorerError" class="mt-5 py-6 text-center">
+                    <p class="text-sm text-slate-600">{{ $t('Salary information is unavailable.') }}</p>
+                    <button type="button" class="mt-2 text-sm font-semibold text-blue-800 underline" @click="loadSalaryExplorer">{{ $t('Try again') }}</button>
+                </div>
                 <template v-else-if="salaryExplorer">
                     <div v-if="salaryExplorer.summary.sample_size" class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                         <article class="rounded-xl border border-slate-200 bg-slate-50 p-4"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ $t('Listings with salary') }}</p><p class="mt-2 text-2xl font-bold text-[var(--brand-ink)]">{{ salaryExplorer.summary.sample_size }}</p></article>

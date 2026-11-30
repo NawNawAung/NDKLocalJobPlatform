@@ -116,8 +116,6 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHashChange));
                 <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Browse job seekers who have chosen to make their profiles discoverable by employers.</p>
             </div>
 
-            <p v-if="error" class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{{ $t(error) }}</p>
-
             <div class="grid items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
                 <form class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" @submit.prevent="submitCandidateFilters">
                     <button type="button" class="flex w-full items-center justify-between font-semibold text-slate-900 lg:hidden" :aria-expanded="filtersOpen" aria-controls="talent-search-filters" @click="filtersOpen = !filtersOpen">
@@ -155,6 +153,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHashChange));
 
                 <div>
                     <div v-if="loading" class="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">Searching discoverable profiles…</div>
+                    <div v-else-if="error && !candidates.length" class="rounded-xl border border-slate-200 bg-white p-10 text-center"><i class="ti ti-users-off text-3xl text-slate-300" aria-hidden="true"/><h2 class="mt-2 font-semibold text-slate-900">Candidate search is unavailable</h2><button type="button" class="mt-3 text-sm font-semibold text-[var(--brand-primary)] hover:underline" @click="loadCandidates">Try again</button></div>
                     <template v-else-if="candidates.length">
                         <p class="mb-3 text-sm text-slate-600" aria-live="polite">Showing {{ pagination.from }}–{{ pagination.to }} of {{ pagination.total }} candidates</p>
                         <div class="space-y-3">

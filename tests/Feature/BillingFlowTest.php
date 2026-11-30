@@ -28,10 +28,71 @@ class BillingFlowTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config([
+            'services.billing.bank_name' => 'Test transfer destination',
+            'services.billing.account_name' => 'Billing Test Account',
+            'services.billing.account_number' => '000-TEST',
+        ]);
         $this->seed(BillingCatalogSeeder::class);
         $this->employerUser = User::create(['name' => 'Employer Contact', 'email' => 'billing-employer@example.test', 'password' => 'password123', 'role' => 'employer', 'status' => true]);
         $this->employer = Employer::create(['user_id' => $this->employerUser->id, 'company_name' => 'Billing Co', 'verification_status' => 'pending']);
         $this->admin = User::create(['name' => 'Billing Admin', 'email' => 'billing-admin@example.test', 'password' => 'password123', 'role' => 'admin', 'status' => true]);
+    }
+
+    public function test_payment_receipts_require_a_complete_transfer_destination(): void
+    {
+        $order = $this->createOrder();
+        config(['services.billing.account_name' => null]);
+
+        $this->actingAs($this->employerUser)->getJson('/api/employer/billing')
+            ->assertOk()
+            ->assertJsonPath('transfer_instructions.configured', false);
+
+        $this->actingAs($this->employerUser)->post("/api/employer/billing/orders/{$order->id}/payments", [
+            'payment_method' => 'bank_transfer',
+            'proof' => UploadedFile::fake()->create('receipt.pdf', 20, 'application/pdf'),
+        ], ['Accept' => 'application/json'])->assertUnprocessable();
+        $this->assertDatabaseCount('payments', 0);
+
+        config(['services.billing.account_name' => 'Billing Test Account']);
+        $this->actingAs($this->employerUser)->getJson('/api/employer/billing')
+            ->assertJsonPath('transfer_instructions.configured', true)
+            ->assertJsonPath('transfer_instructions.account_name', 'Billing Test Account');
+    }
+
+    public function test_employer_can_create_orders_while_other_orders_are_pending_or_awaiting_review(): void
+    {
+        $firstOrder = $this->createOrder();
+        $secondOrder = $this->createOrder();
+        $this->assertNotSame($firstOrder->id, $secondOrder->id);
+
+        $this->submitReceipt($firstOrder);
+        $thirdOrder = $this->createOrder();
+
+        $this->assertDatabaseHas('orders', ['id' => $firstOrder->id, 'status' => 'awaiting_review']);
+        $this->assertDatabaseHas('orders', ['id' => $secondOrder->id, 'status' => 'pending_payment']);
+        $this->assertDatabaseHas('orders', ['id' => $thirdOrder->id, 'status' => 'pending_payment']);
+    }
+
+    public function test_billing_lists_all_open_orders_beyond_the_recent_history_limit(): void
+    {
+        for ($index = 0; $index < 21; $index++) {
+            Order::create([
+                'order_number' => "NDK-OPEN-{$index}",
+                'user_id' => $this->employerUser->id,
+                'employer_id' => $this->employer->id,
+                'status' => 'pending_payment',
+                'currency' => 'MMK',
+                'subtotal_amount' => 1000,
+                'discount_amount' => 0,
+                'total_amount' => 1000,
+                'billing_snapshot' => [],
+            ]);
+        }
+
+        $this->actingAs($this->employerUser)->getJson('/api/employer/billing')
+            ->assertOk()
+            ->assertJsonCount(21, 'orders');
     }
 
     public function test_successful_manual_payment_activates_order_and_subscription_once(): void

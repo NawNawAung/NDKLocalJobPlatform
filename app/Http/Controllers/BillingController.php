@@ -61,6 +61,15 @@ class BillingController extends Controller
         $jobLimit = (int) ($plan?->feature('max_active_jobs', 1) ?? 1);
         $cvLimit = (int) ($plan?->feature('candidate_cv_downloads', 0) ?? 0);
         $periodStart = $this->entitlements->monthStart();
+        $orderRelations = ['items', 'payments.refunds', 'invoice'];
+        $orders = $employer->orders()
+            ->with($orderRelations)
+            ->whereIn('status', ['pending_payment', 'payment_failed', 'awaiting_review'])
+            ->get()
+            ->merge($employer->orders()->with($orderRelations)->latest()->limit(20)->get())
+            ->unique('id')
+            ->sortByDesc('created_at')
+            ->values();
 
         return response()->json([
             'plan' => $plan ? [
@@ -122,7 +131,7 @@ class BillingController extends Controller
                         'ends_at' => $promotion->ends_at?->toIso8601String(),
                     ]),
                 ]),
-            'orders' => $employer->orders()->with(['items', 'payments.refunds', 'invoice'])->latest()->limit(20)->get()
+            'orders' => $orders
                 ->map(fn(Order $order) => [
                     'id' => $order->id,
                     'order_number' => $order->order_number,
@@ -151,7 +160,9 @@ class BillingController extends Controller
                 'account_name' => config('services.billing.account_name'),
                 'account_number' => config('services.billing.account_number'),
                 'payment_note' => config('services.billing.payment_note'),
-                'configured' => filled(config('services.billing.bank_name')) && filled(config('services.billing.account_number')),
+                'configured' => filled(config('services.billing.bank_name'))
+                    && filled(config('services.billing.account_name'))
+                    && filled(config('services.billing.account_number')),
             ],
         ]);
     }
@@ -193,10 +204,6 @@ class BillingController extends Controller
         }
 
         $order = DB::transaction(function () use ($request, $employer, $data, $item, $plan, $product, $job) {
-            Employer::query()->lockForUpdate()->findOrFail($employer->id);
-            $pending = $employer->orders()->whereIn('status', ['pending_payment', 'awaiting_review'])->exists();
-            abort_if($pending, 422, 'Complete or cancel your pending order before creating another.');
-
             $subtotal = (int) $item['amount'];
             $discount = 0;
             $promotion = null;
@@ -295,6 +302,13 @@ class BillingController extends Controller
     {
         $employer = $this->employer($request);
         abort_unless($order->employer_id === $employer->id, 404);
+        abort_unless(
+            filled(config('services.billing.bank_name'))
+                && filled(config('services.billing.account_name'))
+                && filled(config('services.billing.account_number')),
+            422,
+            'Bank transfer instructions are not configured. Please contact the platform administrator before submitting a payment.'
+        );
         $data = $request->validate([
             'payment_method' => ['required', Rule::in(['bank_transfer'])],
             'reference_number' => ['nullable', 'string', 'max:120'],

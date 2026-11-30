@@ -235,7 +235,7 @@ onMounted(async () => {
             <div><p class="text-sm font-semibold text-[var(--brand-primary)]">{{ $t('Meet employers') }}</p><h2 id="top-companies-heading" class="mt-1 text-2xl font-bold leading-8 text-gray-900">{{ $t('Companies hiring') }}</h2></div>
             <a href="/companies" class="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:underline">{{ $t('Explore all companies') }}<i class="ti ti-arrow-right" aria-hidden="true" /></a>
           </div>
-          <p v-if="companiesError" class="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">{{ $t(companiesError) }}</p>
+          <div v-if="companiesError" class="rounded-xl border border-slate-200 bg-white p-8 text-center"><p class="text-sm text-slate-600">{{ $t(companiesError) }}</p><a href="/companies" class="mt-2 inline-flex font-semibold text-[var(--brand-primary)] hover:underline">{{ $t('Browse companies') }}</a></div>
           <div v-else-if="companiesLoading" class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600" role="status">{{ $t('Loading companies…') }}</div>
           <div v-else-if="companies.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <a v-for="company in companies" :key="company.id" :href="`/companies/${company.id}`" class="group flex min-w-0 items-start gap-3 rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-blue-300 hover:bg-blue-50/30">
@@ -264,7 +264,7 @@ onMounted(async () => {
               <i class="ti ti-arrow-right text-base text-blue-500" />
             </a>
           </div>
-          <p v-if="featuredError" class="mb-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">{{ featuredError }} <a href="/jobs" class="font-semibold underline">Browse all jobs</a></p>
+          <div v-if="featuredError" class="rounded-xl border border-slate-200 bg-white px-6 py-10 text-center"><i class="ti ti-briefcase-off text-3xl text-slate-300" aria-hidden="true"/><p class="mt-2 text-sm text-slate-600">{{ featuredError }}</p><a href="/jobs" class="mt-2 inline-flex font-semibold text-[var(--brand-primary)] hover:underline">Browse all jobs</a></div>
           <div v-else-if="featuredLoading" class="rounded-xl border border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-600">{{ $t('Loading featured jobs…') }}</div>
           <div v-else-if="featuredJobs.length" class="flex flex-col gap-4">
             <article v-for="job in featuredJobs" :key="job.id" class="flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 p-5 transition hover:border-blue-200 hover:shadow-sm">

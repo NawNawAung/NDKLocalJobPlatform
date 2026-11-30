@@ -29,6 +29,11 @@ class MonetizationSeparationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config([
+            'services.billing.bank_name' => 'Test transfer destination',
+            'services.billing.account_name' => 'Billing Test Account',
+            'services.billing.account_number' => '000-TEST',
+        ]);
         Storage::fake('public');
         $this->seed(BillingCatalogSeeder::class);
         $this->employerUser = User::create(['name' => 'Package Employer', 'email' => 'packages@example.test', 'password' => 'password123', 'role' => 'employer', 'status' => true]);

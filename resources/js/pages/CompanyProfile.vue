@@ -49,7 +49,11 @@ onMounted(() => loadProfile());
         <div class="mx-auto max-w-6xl">
             <a href="/companies" class="inline-flex items-center gap-2 text-sm font-semibold text-blue-800 hover:underline"><i class="ti ti-arrow-left" aria-hidden="true" />{{ $t('All companies') }}</a>
             <div v-if="loading" class="mt-6 rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-600" role="status">{{ $t('Loading company profile…') }}</div>
-            <div v-else-if="error" class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900" role="alert">{{ $t(error) }} <a href="/companies" class="ml-2 font-semibold underline">{{ $t('Browse companies') }}</a></div>
+            <div v-else-if="error" class="mt-10 py-10 text-center">
+                <i class="ti ti-building-off text-3xl text-slate-300" aria-hidden="true" />
+                <h2 class="mt-2 font-semibold text-slate-800">{{ $t('Company profile unavailable.') }}</h2>
+                <a href="/companies" class="mt-2 inline-flex text-sm font-semibold text-blue-800 underline">{{ $t('Browse companies') }}</a>
+            </div>
             <template v-else-if="company">
                 <header class="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
                     <div class="flex flex-col gap-6 sm:flex-row sm:items-start">

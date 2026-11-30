@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
 import ExternalAdvertisementBanner from '../components/ExternalAdvertisementBanner.vue';
+import { showNotification } from '../notifications.js';
 
 const bootstrap = window.__AUTH_BOOTSTRAP__ ?? {};
 const regions = bootstrap.regions ?? [];
@@ -72,6 +73,7 @@ async function loadJobs(pageNumber = 1, scrollToResults = false) {
         lastPage.value = result.meta?.last_page ?? 1;
     } catch (error) {
         errorMessage.value = error.message;
+        showNotification('error', error.message);
     } finally {
         loading.value = false;
         if (scrollToResults) {
@@ -244,7 +246,11 @@ onMounted(async () => {
                         </label>
                     </div>
 
-                    <div v-if="errorMessage" class="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800" role="alert">{{ $t(errorMessage) }}</div>
+                    <div v-if="errorMessage" class="py-10 text-center">
+                        <i class="ti ti-briefcase-off text-3xl text-slate-300" aria-hidden="true" />
+                        <p class="mt-2 text-sm text-slate-600">{{ $t('Job results are unavailable.') }}</p>
+                        <button type="button" class="mt-2 text-sm font-semibold text-blue-800 underline" @click="loadJobs(page)">{{ $t('Try again') }}</button>
+                    </div>
                     <div v-else-if="loading" class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600" role="status">{{ $t('Loading jobs…') }}</div>
                     <div v-else-if="jobs.length" class="space-y-3">
                         <article v-for="job in jobs" :key="job.id" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 hover:shadow-md sm:p-6">
