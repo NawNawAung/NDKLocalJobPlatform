@@ -204,6 +204,7 @@ class BillingFlowTest extends TestCase
     public function test_company_spotlight_is_admin_configured_paid_and_impression_limited(): void
     {
         $product = BillingProduct::query()->where('slug', 'featured-company-7-days')->firstOrFail();
+        $this->assertStringNotContainsString('Admin → Advertising', $product->description);
         $this->actingAs($this->employerUser)->patchJson("/api/admin/advertising/products/{$product->id}", [
             'price_amount' => 35000,
             'duration_days' => 7,

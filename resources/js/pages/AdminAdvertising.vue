@@ -288,7 +288,7 @@ onMounted(() => load());
                 <div v-if="externalLoading" class="p-10 text-center text-sm text-slate-600" role="status">Loading external campaigns…</div>
                 <div v-else-if="externalAds.length" class="divide-y divide-slate-100">
                     <article v-for="ad in externalAds" :key="ad.id" class="grid gap-4 p-5 md:grid-cols-[160px_minmax(0,1fr)]">
-                        <img :src="ad.image_url" :alt="ad.headline" class="h-28 w-full rounded-lg border border-slate-200 bg-slate-50 object-cover md:h-24">
+                        <img :src="ad.image_url" :alt="ad.headline" class="h-28 w-full rounded-lg border border-slate-200 bg-slate-50 object-contain md:h-24">
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2"><h3 class="break-words font-semibold text-slate-900">{{ ad.advertiser_name }} <span class="font-normal text-slate-500">· {{ ad.campaign_name }}</span></h3><span class="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-bold text-blue-900">Advertisement</span><span class="rounded-full px-2.5 py-1 text-xs font-semibold capitalize" :class="statusClass(ad.status)">{{ ad.status }}</span><span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">Payment: {{ ad.payment_status }}</span></div>
                             <p class="mt-1 break-words text-sm text-slate-600">{{ ad.headline }}</p>

@@ -47,7 +47,7 @@ class BillingCatalogSeeder extends Seeder
 
         BillingProduct::firstOrCreate(['slug' => 'featured-company-7-days'], [
             'name' => 'Sponsored company · 7 days',
-            'description' => 'Show a clearly labelled sponsored company card in the home page spotlight. Set the price and activate it from Admin → Advertising before employers can order it.',
+            'description' => 'Promote your company profile in the homepage spotlight with a clearly labelled sponsored card.',
             'product_type' => 'company_promotion',
             'price_amount' => 0,
             'currency' => 'MMK',

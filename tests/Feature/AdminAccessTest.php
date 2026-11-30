@@ -84,6 +84,9 @@ class AdminAccessTest extends TestCase
 
         $this->assertDatabaseHas('employers', ['id' => $employer->id, 'is_verified' => true, 'verification_status' => 'verified']);
         $this->assertDatabaseHas('job_listings', ['id' => $job->id, 'status' => 'published']);
+        $this->actingAs($admin)->getJson('/api/admin/employers?verification_status=verified')
+            ->assertOk()
+            ->assertJsonPath('employers.data.0.verification_status', 'verified');
     }
 
     public function test_report_submission_and_admin_action_deactivate_reported_user(): void
