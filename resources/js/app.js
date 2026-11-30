@@ -14,6 +14,7 @@ import RegisterPage from './pages/register.vue';
 import BillingCenter from './pages/BillingCenter.vue';
 import AdminBilling from './pages/AdminBilling.vue';
 import TalentSearch from './pages/TalentSearch.vue';
+import TalentProfile from './pages/TalentProfile.vue';
 import AdminDashboard from './pages/AdminDashboard.vue';
 import CompanyDirectory from './pages/CompanyDirectory.vue';
 import CompanyProfile from './pages/CompanyProfile.vue';
@@ -57,6 +58,7 @@ const app = createApp({
             if (authBootstrap.page === 'profile') return JobSeekerProfile;
             if (authBootstrap.page === 'companies') return CompanyDirectory;
             if (authBootstrap.page === 'company-profile') return CompanyProfile;
+            if (authBootstrap.page === 'talent-profile') return TalentProfile;
             if (authBootstrap.page === 'admin' && !currentHash.value) return AdminDashboard;
             if (authBootstrap.page === 'search' && !currentHash.value) return JobSearch;
             const employerPages = ['#post-job', '#pipeline', '#dashboard', '#billing', '#talent'];

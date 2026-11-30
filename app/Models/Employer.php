@@ -47,6 +47,11 @@ class Employer extends Model
         return $this->hasMany(Job::class);
     }
 
+    public function profileViews(): HasMany
+    {
+        return $this->hasMany(JobSeekerProfileView::class);
+    }
+
     public function reviews(): HasMany
     {
         return $this->hasMany(EmployerReview::class);

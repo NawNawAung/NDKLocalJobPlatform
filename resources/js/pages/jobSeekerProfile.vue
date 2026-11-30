@@ -76,6 +76,9 @@ const cvSelected = ref(false);
 const preferencesScroll = ref(null);
 const preferencesContent = ref(null);
 const showPreferencesScrollCue = ref(false);
+const profileViews = ref([]);
+const profileViewsLoading = ref(false);
+const profileViewsError = ref('');
 let preferencesResizeObserver;
 const availableSkills = ref([...(profile.available_skills ?? [])]);
 const hardSkillQuery = ref('');
@@ -102,8 +105,27 @@ function updatePreferencesScrollCue() {
         && element.scrollTop + element.clientHeight < element.scrollHeight - 8;
 }
 
+async function loadProfileViews() {
+    profileViewsLoading.value = true;
+    profileViewsError.value = '';
+    try {
+        const { data } = await window.axios.get('/api/job-seeker/profile-views', { authPromptContext: 'profile' });
+        profileViews.value = data.views ?? [];
+    } catch (exception) {
+        profileViewsError.value = exception.response?.data?.message ?? 'Could not load profile views.';
+    } finally {
+        profileViewsLoading.value = false;
+    }
+}
+
 onMounted(() => {
     if (!bootstrap.authenticated) requestAuthentication('profile');
+    if (bootstrap.authenticated && bootstrap.role === 'job_seeker') {
+        loadProfileViews();
+        if (window.location.hash === '#profile-views') {
+            requestAnimationFrame(() => document.getElementById('profile-views')?.scrollIntoView({ behavior: 'smooth' }));
+        }
+    }
     window.addEventListener('resize', updatePreferencesScrollCue);
     if (typeof ResizeObserver !== 'undefined') {
         preferencesResizeObserver = new ResizeObserver(updatePreferencesScrollCue);
@@ -436,7 +458,7 @@ async function submitEmployerReview(application) {
                     <div class="mt-6 grid gap-3 border-t border-slate-100 pt-5 sm:grid-cols-3">
                         <div class="rounded-xl bg-slate-50 p-4"><p class="text-xs font-medium uppercase tracking-wide text-slate-500">Applications</p><p class="mt-1 text-xl font-bold text-slate-900">{{ profile.applications_count ?? 0 }}</p></div>
                         <div class="rounded-xl bg-slate-50 p-4"><p class="text-xs font-medium uppercase tracking-wide text-slate-500">Saved jobs</p><p class="mt-1 text-xl font-bold text-slate-900">{{ profile.saved_jobs_count ?? 0 }}</p></div>
-                        <div class="rounded-xl bg-slate-50 p-4"><p class="text-xs font-medium uppercase tracking-wide text-slate-500">Experience</p><p class="mt-1 text-xl font-bold text-slate-900">{{ draft.years_experience || '—' }}<span v-if="draft.years_experience !== ''" class="ml-1 text-sm font-medium">years</span></p></div>
+                        <div class="rounded-xl bg-slate-50 p-4"><p class="text-xs font-medium uppercase tracking-wide text-slate-500">Experience</p><p class="mt-1 text-xl font-bold text-slate-900">{{ draft.years_experience || '—' }}<span v-if="draft.years_experience !== ''" class="ml-1 text-sm font-medium">{{ Number(draft.years_experience) === 1 ? 'year' : 'years' }}</span></p></div>
                     </div>
                 </section>
 
@@ -583,11 +605,29 @@ async function submitEmployerReview(application) {
                                 </fieldset>
                                 <label class="form-label">Availability<select v-model="draft.availability" name="availability" class="form-field" :aria-invalid="Boolean(fieldError('availability'))" @change="clearError('availability')"><option value="">Select availability</option><option v-for="option in availabilityOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select><span v-if="fieldError('availability')" class="field-error" data-field-error>{{ fieldError('availability') }}</span></label>
                                     <div class="grid min-w-0 gap-3 sm:grid-cols-2"><label class="form-label">Minimum salary<input v-model="draft.expected_salary_min" name="expected_salary_min" type="number" min="0" placeholder="Any" class="form-field"><span v-if="fieldError('expected_salary_min')" class="field-error" data-field-error>{{ fieldError('expected_salary_min') }}</span></label><label class="form-label">Maximum salary<input v-model="draft.expected_salary_max" name="expected_salary_max" type="number" min="0" placeholder="Any" class="form-field"><span v-if="fieldError('expected_salary_max')" class="field-error" data-field-error>{{ fieldError('expected_salary_max') }}</span></label></div>
-                                <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-3"><input v-model="draft.job_alerts_enabled" name="job_alerts_enabled" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 accent-blue-700 px-3.5 py-3 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"><span><span class="block text-sm font-semibold text-slate-900">New job notifications</span><span class="mt-1 block text-xs leading-5 text-slate-600">Notify me when employers publish jobs.</span></span></label>
-                                <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3"><input v-model="draft.profile_searchable" name="profile_searchable" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 accent-blue-700 px-3.5 py-3 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"><span><span class="block text-sm font-semibold text-slate-900">Employer candidate search</span><span class="mt-1 block text-xs leading-5 text-slate-600">Allow employers to discover your profile.</span></span></label>
                             </div>
                             </div>
                             <div v-if="showPreferencesScrollCue" class="pointer-events-none absolute inset-x-5 bottom-0 flex h-12 items-end justify-center bg-gradient-to-t from-white via-white/95 to-transparent pb-2 sm:inset-x-8" aria-hidden="true"><span class="grid h-7 w-7 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm"><i class="ti ti-chevron-down" /></span></div>
+                        </section>
+                        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="notifications-visibility-title">
+                            <h2 id="notifications-visibility-title" class="font-bold text-slate-950">Notifications and profile visibility</h2>
+                            <div class="mt-4 space-y-3">
+                                <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-3"><input v-model="draft.job_alerts_enabled" name="job_alerts_enabled" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 accent-blue-700 px-3.5 py-3 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"><span><span class="block text-sm font-semibold text-slate-900">New job notifications</span><span class="mt-1 block text-xs leading-5 text-slate-600">Notify me when employers publish jobs.</span></span></label>
+                                <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3"><input v-model="draft.profile_searchable" name="profile_searchable" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 accent-blue-700 px-3.5 py-3 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"><span><span class="block text-sm font-semibold text-slate-900">Employer candidate search</span><span class="mt-1 block text-xs leading-5 text-slate-600">Allow employers to discover your profile.</span></span></label>
+                            </div>
+                        </section>
+                        <section id="profile-views" class="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="profile-views-title">
+                            <h2 id="profile-views-title" class="font-bold text-slate-950">Profile views</h2>
+                            <p class="mt-1 text-sm leading-5 text-slate-500">Companies that viewed your profile. Each company is counted once per day.</p>
+                            <p v-if="profileViewsLoading" class="mt-4 text-sm text-slate-500">Loading profile views…</p>
+                            <p v-else-if="profileViewsError" class="mt-4 text-sm text-red-700" role="alert">{{ profileViewsError }}</p>
+                            <p v-else-if="!profileViews.length" class="mt-4 text-sm text-slate-500">No companies have viewed your profile yet.</p>
+                            <ul v-else class="mt-4 divide-y divide-slate-100">
+                                <li v-for="view in profileViews" :key="view.company_name" class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                                    <span class="min-w-0 font-medium text-slate-800">{{ view.company_name }}</span>
+                                    <span class="shrink-0 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-900">Viewed on {{ view.view_count }} {{ view.view_count === 1 ? 'day' : 'days' }}</span>
+                                </li>
+                            </ul>
                         </section>
                         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="documents-title">
                             <h2 id="documents-title" class="font-bold text-slate-950">Documents and security</h2>

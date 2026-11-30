@@ -43,6 +43,10 @@ function localizedNotificationMessage(notification) {
         const match = message.match(/^An interview for (.+) has been scheduled for (.+) Myanmar time\.$/);
         if (match) return `${match[1]} အတွက် အင်တာဗျူးကို ${match[2]} မြန်မာစံတော်ချိန်တွင် စီစဉ်ထားပါသည်။`;
     }
+    if (notification.title === 'Your profile was viewed') {
+        const match = message.match(/^(.+) viewed your profile\.$/);
+        if (match) return `${match[1]} က သင့်ကိုယ်ရေးအချက်အလက်ကို ကြည့်ရှုခဲ့ပါသည်။`;
+    }
     return message;
 }
 
@@ -72,7 +76,7 @@ async function markAllRead() {
 async function openNotification(notification) {
     if (!notification.is_read) {
         try {
-            await window.axios.patch(`/api/notifications/${notification.id}/read`);
+            await window.axios.patch(`/api/notifications/${notification.id}/read`, {}, { suppressSuccessNotification: true });
             notification.is_read = true;
             unreadCount.value = Math.max(0, unreadCount.value - 1);
         } catch { /* Keep the destination available if the read update fails. */ }
@@ -118,7 +122,7 @@ onUnmounted(() => {
             <div v-if="loading && !notifications.length" class="px-4 py-8 text-center text-sm text-slate-500">{{ $t('Loading notifications…') }}</div>
             <div v-else-if="notifications.length" class="max-h-[min(65vh,28rem)] overflow-y-auto">
                 <article v-for="notification in notifications" :key="notification.id" class="group relative border-b border-slate-100 transition hover:bg-slate-50" :class="notification.is_read ? 'bg-white' : 'bg-blue-50/60'">
-                    <button type="button" class="w-full px-4 py-3.5 pr-12 text-left" @click="openNotification(notification)"><span class="flex items-start gap-3"><span class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg" :class="notification.is_read ? 'bg-slate-100 text-slate-500' : 'bg-blue-100 text-blue-800'"><i :class="notification.category === 'message' ? 'ti ti-message' : notification.category === 'application' ? 'ti ti-briefcase' : notification.category === 'job' ? 'ti ti-briefcase-2' : notification.category === 'interview' ? 'ti ti-calendar-event' : 'ti ti-bell'" aria-hidden="true"/></span><span class="min-w-0 flex-1"><span class="flex items-center justify-between gap-2"><span class="truncate text-sm font-semibold text-slate-900">{{ $t(notification.title) }}</span><span v-if="!notification.is_read" class="h-2 w-2 shrink-0 rounded-full bg-blue-700" :aria-label="$t('Unread')"/></span><span class="mt-1 block text-xs leading-5 text-slate-600">{{ localizedNotificationMessage(notification) }}</span><time class="mt-1.5 block text-[11px] text-slate-400">{{ relativeTime(notification.created_at) }}</time></span></span></button>
+                    <button type="button" class="w-full px-4 py-3.5 pr-12 text-left" @click="openNotification(notification)"><span class="flex items-start gap-3"><span class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg" :class="notification.is_read ? 'bg-slate-100 text-slate-500' : 'bg-blue-100 text-blue-800'"><i :class="notification.category === 'message' ? 'ti ti-message' : notification.category === 'application' ? 'ti ti-briefcase' : notification.category === 'job' ? 'ti ti-briefcase-2' : notification.category === 'interview' ? 'ti ti-calendar-event' : notification.category === 'profile_view' ? 'ti ti-eye' : 'ti ti-bell'" aria-hidden="true"/></span><span class="min-w-0 flex-1"><span class="flex items-center justify-between gap-2"><span class="truncate text-sm font-semibold text-slate-900">{{ $t(notification.title) }}</span><span v-if="!notification.is_read" class="h-2 w-2 shrink-0 rounded-full bg-blue-700" :aria-label="$t('Unread')"/></span><span class="mt-1 block text-xs leading-5 text-slate-600">{{ localizedNotificationMessage(notification) }}</span><time v-if="notification.category !== 'profile_view'" class="mt-1.5 block text-[11px] text-slate-400">{{ relativeTime(notification.created_at) }}</time></span></span></button>
                     <button type="button" class="absolute right-2 top-3 grid h-8 w-8 place-items-center rounded-md text-slate-400 opacity-0 transition hover:bg-slate-200 hover:text-slate-700 group-hover:opacity-100 focus:opacity-100" :aria-label="`Delete ${notification.title}`" @click="removeNotification($event, notification)"><i class="ti ti-x" aria-hidden="true"/></button>
                 </article>
             </div>

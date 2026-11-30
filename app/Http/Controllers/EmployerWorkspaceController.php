@@ -157,6 +157,7 @@ class EmployerWorkspaceController extends Controller
                 'status' => $application->status, 'submitted_at' => $application->submitted_at?->toIso8601String(),
                 'cover_letter' => $application->cover_letter,
                 'candidate' => [
+                    'id' => $application->jobSeeker?->id,
                     'name' => $application->jobSeeker?->user?->name,
                     'user_id' => $application->jobSeeker?->user_id,
                     'email' => $application->jobSeeker?->user?->email,

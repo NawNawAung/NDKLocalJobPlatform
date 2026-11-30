@@ -8,7 +8,7 @@ window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 window.axios.interceptors.response.use(
     response => {
         const method = response.config?.method?.toLowerCase();
-        if (['post', 'put', 'patch', 'delete'].includes(method)) {
+        if (!response.config?.suppressSuccessNotification && ['post', 'put', 'patch', 'delete'].includes(method)) {
             showNotification('success', response.data?.message ?? 'Action completed successfully.');
         }
         return response;

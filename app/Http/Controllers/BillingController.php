@@ -673,8 +673,16 @@ class BillingController extends Controller
 
     public function downloadTalentResume(Request $request, int $jobSeekerId)
     {
-        $this->employer($request);
-        $candidate = \App\Models\JobSeeker::query()->whereKey($jobSeekerId)->where('status', true)->where('profile_searchable', true)->firstOrFail();
+        $employer = $this->employer($request);
+        $candidate = \App\Models\JobSeeker::query()
+            ->whereKey($jobSeekerId)
+            ->where('status', true)
+            ->whereHas('user', fn ($query) => $query->where('status', true))
+            ->firstOrFail();
+        $isApplicant = $candidate->applications()
+            ->whereHas('job', fn ($query) => $query->where('employer_id', $employer->id))
+            ->exists();
+        abort_unless($candidate->profile_searchable || $isApplicant, 404);
         abort_unless($candidate->cv_path && Storage::disk('local')->exists($candidate->cv_path), 404);
 
         return Storage::disk('local')->download($candidate->cv_path, basename($candidate->cv_original_name ?: $candidate->cv_path));

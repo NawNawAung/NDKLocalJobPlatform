@@ -105,7 +105,7 @@ async function selectConversation(id) {
         if (requestId !== activeConversationRequest || selectedConversationId.value !== id) return;
         currentUserId.value = data.current_user_id;
         messages.value = data.messages ?? [];
-        await window.axios.patch(`/api/conversations/${id}/read`, {}, { authPromptContext: 'messages' });
+        await window.axios.patch(`/api/conversations/${id}/read`, {}, { authPromptContext: 'messages', suppressSuccessNotification: true });
         const conversation = conversations.value.find((item) => item.id === id);
         if (conversation) conversation.unread_count = 0;
         await scrollToLatest();
@@ -126,7 +126,7 @@ async function refreshSelectedMessages() {
         const previousLatestId = messages.value.at(-1)?.id;
         messages.value = data.messages ?? [];
         if (messages.value.at(-1)?.id !== previousLatestId) {
-            await window.axios.patch(`/api/conversations/${selectedConversationId.value}/read`, {}, { authPromptContext: 'messages' });
+            await window.axios.patch(`/api/conversations/${selectedConversationId.value}/read`, {}, { authPromptContext: 'messages', suppressSuccessNotification: true });
             await scrollToLatest();
         }
         await loadConversations();

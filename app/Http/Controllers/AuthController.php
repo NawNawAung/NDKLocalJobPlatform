@@ -50,6 +50,13 @@ class AuthController extends Controller
         return $this->appView(null, 'profile');
     }
 
+    public function talentProfilePage(int $jobSeekerId): View
+    {
+        abort_unless(Auth::user()?->role === 'employer', 403);
+
+        return $this->appView(null, 'talent-profile', false, null, $jobSeekerId);
+    }
+
     public function showLogin(Request $request): View
     {
         $this->rememberSafeIntendedUrl($request);
@@ -421,7 +428,7 @@ class AuthController extends Controller
         return Storage::disk('local')->download($jobSeeker->cv_path, basename($jobSeeker->cv_original_name ?: $jobSeeker->cv_path));
     }
 
-    private function appView(?string $authPage = null, string $page = 'home', bool $adminLogin = false, ?int $companyId = null): View
+    private function appView(?string $authPage = null, string $page = 'home', bool $adminLogin = false, ?int $companyId = null, ?int $jobSeekerId = null): View
     {
         $user = Auth::user();
         $seekerProfile = null;
@@ -453,6 +460,7 @@ class AuthController extends Controller
             'authPage' => $authPage,
             'page' => $page,
             'companyId' => $companyId,
+            'jobSeekerId' => $jobSeekerId,
             'adminLogin' => $adminLogin,
             'registrationRole' => $authPage === 'register' && in_array(request()->query('role'), ['job_seeker', 'employer'], true)
                 ? request()->query('role')
