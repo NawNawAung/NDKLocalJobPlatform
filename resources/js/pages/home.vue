@@ -140,29 +140,29 @@ onMounted(async () => {
             <h1 class="mx-auto mb-3 max-w-5xl text-balance font-extrabold tracking-tight text-[var(--brand-ink)] leading-[1.5]" :class="locale === 'my' ? 'text-3xl sm:text-4xl' : 'text-4xl sm:text-5xl'">{{ isEmployer ? $t('Explore Myanmar’s Job Market') : $t('Find Your Next Opportunity in Myanmar') }}</h1>
             <div class="mx-auto mb-8 max-w-2xl text-base leading-6 text-slate-600">{{ isEmployer ? $t('Review public listings from other employers to understand current roles, locations, and compensation.') : $t('Search open roles by title, location, experience, work arrangement, and salary.') }}</div>
             <form class="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm sm:p-6" @submit.prevent="submitSearch">
-              <div class="grid gap-4 md:grid-cols-[1.25fr_1fr_1fr_auto]">
+              <div class="grid gap-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
                 <label class="block">
                   <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{{ $t('Job title or keyword') }}</span>
-                  <span class="flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-3 focus-within:border-[var(--brand-primary)] focus-within:ring-4 focus-within:ring-blue-100">
+                  <span class="box-border flex h-14 min-w-0 items-center gap-2 rounded-lg border border-slate-300 px-3 focus-within:border-[var(--brand-primary)] focus-within:ring-4 focus-within:ring-blue-100">
                     <i class="ti ti-search text-slate-400" aria-hidden="true" />
-                    <input v-model="keyword" type="search" class="w-full text-sm text-slate-800 outline-none" :placeholder="$t('e.g. Accountant, Python, sales')" />
+                    <input v-model="keyword" type="search" class="h-full min-w-0 flex-1 appearance-none rounded-none border-0 bg-transparent p-0 text-sm leading-5 text-slate-800 outline-none focus-visible:outline-none focus:ring-0" :placeholder="$t('e.g. Accountant, Python, sales')" />
                   </span>
                 </label>
                 <label class="block">
                   <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{{ $t('Region or state') }}</span>
-                  <select v-model="regionId" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm text-slate-800 outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 px-3.5" @change="townshipId = ''">
+                  <select v-model="regionId" class="box-border h-14 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-0 text-sm leading-5 text-slate-800 outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100" @change="townshipId = ''">
                     <option value="">{{ $t('All Myanmar') }}</option>
                     <option v-for="region in regions" :key="region.id" :value="String(region.id)">{{ region.name }} {{ $t(region.type === 'state' ? 'State' : region.type === 'union_territory' ? 'Union Territory' : 'Region') }}</option>
                   </select>
                 </label>
                 <label class="block">
                   <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{{ $t('Township') }}</span>
-                  <select v-model="townshipId" :disabled="!regionId || townships.length === 0" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm text-slate-800 outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 disabled:bg-slate-50 disabled:text-slate-400 px-3.5">
+                  <select v-model="townshipId" :disabled="!regionId || townships.length === 0" class="box-border h-14 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-0 text-sm leading-5 text-slate-800 outline-none focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-blue-100 disabled:bg-slate-50 disabled:text-slate-400">
                     <option value="">{{ $t('Any township') }}</option>
                     <option v-for="township in townships" :key="township.id" :value="String(township.id)">{{ township.name }}</option>
                   </select>
                 </label>
-                <button type="submit" class="self-end rounded-lg bg-[var(--brand-primary)] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)]">{{ $t('Search jobs') }}</button>
+                <button type="submit" class="box-border h-14 self-end rounded-lg bg-[var(--brand-primary)] px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)]">{{ $t('Search jobs') }}</button>
               </div>
 
               <div class="mt-4 border-t border-slate-100 pt-4">
@@ -227,7 +227,7 @@ onMounted(async () => {
         <section v-if="sponsoredCompanies.length" class="bg-blue-50/70 px-5 py-10 sm:px-8 sm:py-12 lg:px-12 xl:px-20" aria-labelledby="sponsored-companies-heading">
           <div class="mb-5 flex flex-wrap items-end justify-between gap-3"><div><span class="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-bold uppercase text-blue-900"><i class="ti ti-ad" aria-hidden="true"/>{{ $t('Sponsored') }}</span><h2 id="sponsored-companies-heading" class="mt-2 text-2xl font-bold text-[var(--brand-ink)]">{{ $t('Sponsored companies') }}</h2></div><p class="text-xs text-slate-500">{{ $t('Advertisement') }}</p></div>
           <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <a v-for="item in sponsoredCompanies" :key="item.campaign_id" :href="`/companies/${item.company.id}`" class="group flex min-w-0 items-start gap-3 rounded-xl border border-blue-200 bg-white p-5 shadow-sm transition-colors hover:border-blue-300 hover:bg-blue-50/30"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-50 text-2xl text-blue-800"><i class="ti ti-building" aria-hidden="true"/></span><span class="min-w-0 flex-1"><span class="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900 group-hover:text-blue-800"><span class="break-words">{{ item.company.name }}</span><span class="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold uppercase text-blue-900">{{ $t('Sponsored') }}</span></span><span class="mt-1 inline-flex items-center gap-1.5 text-sm text-slate-600"><i class="ti ti-briefcase text-slate-400" aria-hidden="true"/>{{ item.company.open_jobs_count }} {{ $t('open jobs') }}</span><span v-if="item.company.location" class="mt-1 flex items-center gap-1.5 truncate text-xs text-slate-500"><i class="ti ti-map-pin shrink-0" aria-hidden="true"/>{{ item.company.location }}</span></span></a>
+            <a v-for="item in sponsoredCompanies" :key="item.campaign_id" :href="`/companies/${item.company.id}`" class="group flex min-w-0 items-start gap-3 rounded-xl border border-blue-200 bg-white p-5 shadow-sm transition-colors hover:border-blue-300 hover:bg-blue-50/30"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-50 text-2xl text-blue-800"><i class="ti ti-building" aria-hidden="true"/></span><span class="min-w-0 flex-1"><span class="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900 group-hover:text-blue-800"><span class="break-words">{{ item.company.name }}</span><span v-if="item.company.is_verified" class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800"><i class="ti ti-circle-check" aria-hidden="true"/>{{ $t('Verified employer') }}</span><span class="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold uppercase text-blue-900">{{ $t('Sponsored') }}</span></span><span class="mt-1 inline-flex items-center gap-1.5 text-sm text-slate-600"><i class="ti ti-briefcase text-slate-400" aria-hidden="true"/>{{ item.company.open_jobs_count }} {{ $t('open jobs') }}</span><span v-if="item.company.location" class="mt-1 flex items-center gap-1.5 truncate text-xs text-slate-500"><i class="ti ti-map-pin shrink-0" aria-hidden="true"/>{{ item.company.location }}</span></span></a>
           </div>
         </section>
         <section class="px-5 py-12 sm:px-8 sm:py-14 lg:px-12 xl:px-20" aria-labelledby="top-companies-heading">
@@ -240,7 +240,7 @@ onMounted(async () => {
           <div v-else-if="companies.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <a v-for="company in companies" :key="company.id" :href="`/companies/${company.id}`" class="group flex min-w-0 items-start gap-3 rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-blue-300 hover:bg-blue-50/30">
               <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-50 text-2xl text-blue-800"><i class="ti ti-building" aria-hidden="true" /></span>
-              <span class="min-w-0 flex-1"><span class="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900 group-hover:text-blue-800"><span class="break-words">{{ company.name }}</span><i v-if="company.is_verified" class="ti ti-circle-check text-emerald-700" :aria-label="$t('Verified employer')" /></span><span class="mt-1 inline-flex items-center gap-1.5 text-sm text-slate-500"><i class="ti ti-briefcase text-slate-400" aria-hidden="true"/>{{ company.open_jobs_count }} {{ $t('open jobs') }}</span><span v-if="company.location" class="mt-1 flex items-center gap-1.5 truncate text-xs text-slate-500"><i class="ti ti-map-pin shrink-0" aria-hidden="true"/>{{ company.location }}</span></span>
+              <span class="min-w-0 flex-1"><span class="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900 group-hover:text-blue-800"><span class="break-words">{{ company.name }}</span><span v-if="company.is_verified" class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800"><i class="ti ti-circle-check" aria-hidden="true"/>{{ $t('Verified employer') }}</span></span><span class="mt-1 inline-flex items-center gap-1.5 text-sm text-slate-500"><i class="ti ti-briefcase text-slate-400" aria-hidden="true"/>{{ company.open_jobs_count }} {{ $t('open jobs') }}</span><span v-if="company.location" class="mt-1 flex items-center gap-1.5 truncate text-xs text-slate-500"><i class="ti ti-map-pin shrink-0" aria-hidden="true"/>{{ company.location }}</span></span>
             </a>
           </div>
           <div v-else class="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">{{ $t('No companies found') }} <a href="/companies" class="font-semibold text-blue-800 hover:underline">{{ $t('Browse companies') }}</a></div>

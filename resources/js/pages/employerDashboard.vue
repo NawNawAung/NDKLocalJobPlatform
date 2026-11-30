@@ -127,8 +127,8 @@ onMounted(loadDashboard);
             <div class="mb-7 flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <p class="text-sm font-semibold text-[var(--brand-primary)]">{{ $t('Employer workspace') }}</p>
-                    <h1 class="mt-1 text-3xl font-bold tracking-tight text-[var(--brand-ink)]">{{ dashboard.profile.company_name || $t('Your company') }}</h1>
-                    <p class="mt-1 text-sm text-slate-600">{{ [dashboard.profile.location, dashboard.profile.township, dashboard.profile.region].filter(Boolean).join(' · ') || $t('Add your company location') }}<span v-if="dashboard.profile.is_verified" class="ml-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800"><i class="ti ti-circle-check" aria-hidden="true" /> {{ $t('Verified employer') }}</span></p>
+                    <div class="mt-1 flex flex-wrap items-center gap-2"><h1 class="text-3xl font-bold tracking-tight text-[var(--brand-ink)]">{{ dashboard.profile.company_name || $t('Your company') }}</h1><span v-if="dashboard.profile.is_verified" class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800"><i class="ti ti-circle-check" aria-hidden="true" /> {{ $t('Verified employer') }}</span></div>
+                    <p class="mt-1 text-sm text-slate-600">{{ [dashboard.profile.location, dashboard.profile.township, dashboard.profile.region].filter(Boolean).join(' · ') || $t('Add your company location') }}</p>
                 </div>
                 <a href="/#post-job" class="inline-flex items-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)]"><i class="ti ti-plus" aria-hidden="true" /> {{ $t('Post a job') }}</a>
             </div>
