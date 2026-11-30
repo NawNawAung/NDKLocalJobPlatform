@@ -50,6 +50,13 @@ class AuthController extends Controller
         return $this->appView(null, 'profile');
     }
 
+    public function profilePreviewPage(): View
+    {
+        abort_unless(Auth::user()?->role === 'job_seeker', 403);
+
+        return $this->appView(null, 'talent-profile-preview');
+    }
+
     public function talentProfilePage(int $jobSeekerId): View
     {
         abort_unless(Auth::user()?->role === 'employer', 403);

@@ -59,6 +59,7 @@ const app = createApp({
             if (authBootstrap.page === 'companies') return CompanyDirectory;
             if (authBootstrap.page === 'company-profile') return CompanyProfile;
             if (authBootstrap.page === 'talent-profile') return TalentProfile;
+            if (authBootstrap.page === 'talent-profile-preview') return TalentProfile;
             if (authBootstrap.page === 'admin' && !currentHash.value) return AdminDashboard;
             if (authBootstrap.page === 'search' && !currentHash.value) return JobSearch;
             const employerPages = ['#post-job', '#pipeline', '#dashboard', '#billing', '#talent'];

@@ -23,6 +23,7 @@ Route::get('/jobs', [AuthController::class, 'searchPage'])->name('jobs.page');
 Route::get('/companies', [AuthController::class, 'companiesPage'])->name('companies.page');
 Route::get('/companies/{employer}', [AuthController::class, 'companyProfilePage'])->whereNumber('employer')->name('companies.show');
 Route::get('/profile', [AuthController::class, 'profilePage'])->name('profile.page');
+Route::get('/profile/preview', [AuthController::class, 'profilePreviewPage'])->middleware(['auth', 'active.account'])->name('profile.preview');
 Route::get('/employer/talent/{jobSeekerId}', [AuthController::class, 'talentProfilePage'])->whereNumber('jobSeekerId')->middleware(['auth', 'active.account'])->name('employer.talent.profile');
 Route::get('/api/jobs/search', [JobSearchController::class, 'index'])->name('jobs.search');
 Route::get('/api/companies', [CompanyController::class, 'index'])->name('companies.index');
@@ -91,6 +92,7 @@ Route::middleware(['auth', 'active.account'])->prefix('api')->group(function () 
     });
     Route::get('/employer/talent', [BillingController::class, 'talent'])->name('employer.talent');
     Route::get('/employer/talent/{jobSeekerId}/profile', [EmployerTalentProfileController::class, 'show'])->whereNumber('jobSeekerId')->name('employer.talent.profile.data');
+    Route::get('/job-seeker/profile-preview', [EmployerTalentProfileController::class, 'preview'])->name('job-seeker.profile-preview');
     Route::get('/employer/talent/{jobSeekerId}/resume', [BillingController::class, 'downloadTalentResume'])->whereNumber('jobSeekerId')->name('employer.talent.resume');
     Route::get('/job-seeker/profile-views', [EmployerTalentProfileController::class, 'views'])->name('job-seeker.profile-views');
     Route::post('/jobs/{jobId}/applications', [JobApplicationController::class, 'apply'])->whereNumber('jobId')->middleware('throttle:10,1')->name('applications.store');

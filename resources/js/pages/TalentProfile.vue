@@ -1,7 +1,9 @@
 <script setup>
 import { onMounted, ref } from 'vue';
 
-const jobSeekerId = window.__AUTH_BOOTSTRAP__?.jobSeekerId;
+const bootstrap = window.__AUTH_BOOTSTRAP__ ?? {};
+const previewMode = bootstrap.page === 'talent-profile-preview';
+const jobSeekerId = bootstrap.jobSeekerId;
 const candidate = ref(null);
 const loading = ref(false);
 const downloading = ref(false);
@@ -28,7 +30,10 @@ async function loadProfile() {
     loading.value = true;
     error.value = '';
     try {
-        const { data } = await window.axios.get(`/api/employer/talent/${jobSeekerId}/profile`, { authPromptContext: 'talent' });
+        const url = previewMode
+            ? '/api/job-seeker/profile-preview'
+            : `/api/employer/talent/${jobSeekerId}/profile`;
+        const { data } = await window.axios.get(url, { authPromptContext: previewMode ? 'profile' : 'talent' });
         candidate.value = data.candidate;
     } catch (exception) {
         error.value = exception.response?.data?.message ?? 'This profile is unavailable or you do not have permission to view it.';
@@ -62,12 +67,12 @@ onMounted(loadProfile);
 <template>
     <section class="min-h-[70vh] bg-slate-50 px-4 py-8 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-5xl">
-            <a href="/#talent" class="inline-flex items-center gap-1 text-sm font-semibold text-blue-800 hover:underline"><i class="ti ti-arrow-left" aria-hidden="true" />Back to candidate search</a>
+            <a :href="previewMode ? '/profile' : '/#talent'" class="inline-flex items-center gap-1 text-sm font-semibold text-blue-800 hover:underline"><i class="ti ti-arrow-left" aria-hidden="true" />{{ previewMode ? 'Back to your profile' : 'Back to candidate search' }}</a>
             <div class="mb-6 mt-4">
-                <p class="text-sm font-semibold text-[var(--brand-primary)]">Employer workspace</p>
-                <h1 class="mt-1 text-3xl font-bold tracking-tight text-[var(--brand-ink)]">Candidate profile</h1>
+                <h1 class="mt-1 text-3xl font-bold tracking-tight text-[var(--brand-ink)]">{{ previewMode ? 'Profile preview' : 'Candidate profile' }}</h1>
             </div>
 
+            <div v-if="previewMode" class="mb-4 flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm leading-6 text-blue-950"><i class="ti ti-info-circle mt-0.5 shrink-0 text-lg" aria-hidden="true" /><p>This preview uses your saved profile information. Save any edits before refreshing. Employers can find your profile in Talent Search when Employer candidate search is enabled.</p></div>
             <div v-if="loading" class="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">Loading candidate profile…</div>
             <div v-else-if="error && !candidate" class="rounded-2xl border border-slate-200 bg-white p-10 text-center">
                 <i class="ti ti-user-x text-4xl text-slate-300" aria-hidden="true" />
@@ -107,15 +112,24 @@ onMounted(loadProfile);
                         <p class="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600">{{ candidate.bio }}</p>
                     </section>
 
-                    <section v-if="candidate.skills?.length" class="mt-6">
-                        <h3 class="text-base font-bold text-slate-900">Skills</h3>
-                        <div class="mt-3 flex flex-wrap gap-2"><span v-for="skill in candidate.skills" :key="skill" class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-900"><i class="ti ti-tools" aria-hidden="true" />{{ skill }}</span></div>
-                    </section>
-
-                    <section v-if="candidate.languages?.length" class="mt-6">
-                        <h3 class="text-base font-bold text-slate-900">Languages</h3>
-                        <div class="mt-3 flex flex-wrap gap-2"><span v-for="language in candidate.languages" :key="language" class="rounded-full bg-slate-100 px-3 py-1.5 text-sm text-slate-700">{{ language }}</span></div>
-                    </section>
+                    <div class="mt-6 grid gap-4 sm:grid-cols-2">
+                        <section v-if="candidate.hard_skills?.length" class="rounded-xl border border-blue-100 bg-blue-50/40 p-4" aria-labelledby="hard-skills-title">
+                            <h3 id="hard-skills-title" class="font-bold text-slate-900">Hard skills</h3>
+                            <div class="mt-3 flex flex-wrap gap-2"><span v-for="skill in candidate.hard_skills" :key="skill" class="rounded-full bg-white px-3 py-1.5 text-sm font-medium text-blue-900 ring-1 ring-blue-100">{{ skill }}</span></div>
+                        </section>
+                        <section v-if="candidate.soft_skills?.length" class="rounded-xl border border-emerald-100 bg-emerald-50/40 p-4" aria-labelledby="soft-skills-title">
+                            <h3 id="soft-skills-title" class="font-bold text-slate-900">Soft skills</h3>
+                            <div class="mt-3 flex flex-wrap gap-2"><span v-for="skill in candidate.soft_skills" :key="skill" class="rounded-full bg-white px-3 py-1.5 text-sm font-medium text-emerald-900 ring-1 ring-emerald-100">{{ skill }}</span></div>
+                        </section>
+                        <section v-if="candidate.other_skills?.length" class="rounded-xl border border-slate-200 bg-slate-50 p-4" aria-labelledby="other-skills-title">
+                            <h3 id="other-skills-title" class="font-bold text-slate-900">Additional skills</h3>
+                            <div class="mt-3 flex flex-wrap gap-2"><span v-for="skill in candidate.other_skills" :key="skill" class="rounded-full bg-white px-3 py-1.5 text-sm text-slate-700 ring-1 ring-slate-200">{{ skill }}</span></div>
+                        </section>
+                        <section v-if="candidate.languages?.length" class="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="languages-title">
+                            <h3 id="languages-title" class="font-bold text-slate-900">Languages</h3>
+                            <div class="mt-3 flex flex-wrap gap-2"><span v-for="language in candidate.languages" :key="language" class="rounded-full bg-slate-100 px-3 py-1.5 text-sm text-slate-700">{{ language }}</span></div>
+                        </section>
+                    </div>
 
                     <section v-if="candidate.experiences?.length" class="mt-7 border-t border-slate-100 pt-5">
                         <h3 class="text-lg font-bold text-slate-900">Work experience</h3>

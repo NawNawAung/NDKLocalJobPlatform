@@ -8,6 +8,7 @@ use App\Models\Job;
 use App\Models\JobSeeker;
 use App\Models\JobSeekerEducation;
 use App\Models\JobSeekerExperience;
+use App\Models\Skill;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -56,6 +57,9 @@ class EmployerTalentProfileTest extends TestCase
             'languages' => ['English'],
             'bio' => 'A sample candidate profile.',
         ]);
+        $hardSkill = Skill::query()->firstOrCreate(['type' => 'hard', 'name' => 'PHP']);
+        $softSkill = Skill::query()->firstOrCreate(['type' => 'soft', 'name' => 'Teamwork']);
+        $candidate->skillCatalog()->attach([$hardSkill->id, $softSkill->id]);
         JobSeekerExperience::create([
             'job_seeker_id' => $candidate->id,
             'job_title' => 'Developer',
@@ -76,6 +80,9 @@ class EmployerTalentProfileTest extends TestCase
             ->assertOk()
             ->assertJsonPath('candidate.name', 'Discoverable Profile')
             ->assertJsonPath('candidate.title', 'Software Developer')
+            ->assertJsonPath('candidate.hard_skills.0', 'PHP')
+            ->assertJsonPath('candidate.soft_skills.0', 'Teamwork')
+            ->assertJsonPath('candidate.other_skills.0', 'Vue')
             ->assertJsonPath('candidate.experiences.0.employer_name', 'Previous Company')
             ->assertJsonPath('candidate.educations.0.institution', 'Sample University');
 
@@ -178,5 +185,37 @@ class EmployerTalentProfileTest extends TestCase
             ->assertViewHas('authBootstrap.jobSeekerId', $candidate->id);
 
         $this->actingAs($candidateUser)->get("/employer/talent/{$candidate->id}")->assertForbidden();
+    }
+
+    public function test_job_seekers_can_preview_saved_profile_without_creating_a_view_record(): void
+    {
+        $candidateUser = User::create([
+            'name' => 'Preview Candidate',
+            'email' => 'preview-candidate@example.test',
+            'password' => 'password123',
+            'role' => 'job_seeker',
+            'status' => true,
+        ]);
+        JobSeeker::create([
+            'user_id' => $candidateUser->id,
+            'status' => true,
+            'profile_searchable' => false,
+            'professional_title' => 'Preview Developer',
+        ]);
+
+        $this->actingAs($candidateUser)
+            ->get('/profile/preview')
+            ->assertOk()
+            ->assertViewHas('authBootstrap.page', 'talent-profile-preview');
+
+        $this->getJson('/api/job-seeker/profile-preview')
+            ->assertOk()
+            ->assertJsonPath('candidate.name', 'Preview Candidate')
+            ->assertJsonPath('candidate.title', 'Preview Developer');
+
+        $this->assertDatabaseCount('job_seeker_profile_views', 0);
+        $this->assertDatabaseCount('notifications', 0);
+
+        $this->actingAs($this->employerUser)->getJson('/api/job-seeker/profile-preview')->assertForbidden();
     }
 }
