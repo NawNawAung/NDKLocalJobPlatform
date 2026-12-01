@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Application extends Model
@@ -32,9 +33,9 @@ class Application extends Model
         return $this->hasMany(Interview::class);
     }
 
-    public function conversation(): \Illuminate\Database\Eloquent\Relations\HasOne
+    public function conversations(): BelongsToMany
     {
-        return $this->hasOne(Conversation::class);
+        return $this->belongsToMany(Conversation::class, 'conversation_applications')->withTimestamps()->orderBy('conversations.id');
     }
 
     public static function submitApplication(Job $job, JobSeeker $jobSeeker, array $attributes = []): self

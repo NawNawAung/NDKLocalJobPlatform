@@ -93,6 +93,32 @@ class CompanyDirectoryTest extends TestCase
             ->assertJsonPath('data.1.company_is_verified', true);
     }
 
+    public function test_employers_can_see_their_own_featured_jobs_in_the_featured_feed(): void
+    {
+        $company = $this->employer('Employer Featured Company', 'Testing employer featured feed');
+        $featured = $this->job($company, 'Employer featured position');
+
+        JobPromotion::create([
+            'job_id' => $featured->id,
+            'employer_id' => $company->id,
+            'promotion_type' => 'featured',
+            'status' => 'active',
+            'starts_at' => now()->subHour(),
+            'ends_at' => now()->addDay(),
+        ]);
+
+        $this->actingAs($company->user)
+            ->getJson('/api/jobs/search?featured=1')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $featured->id)
+            ->assertJsonPath('data.0.is_featured', true);
+
+        $this->getJson('/api/jobs/search')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 0);
+    }
+
     private function employer(string $name, string $description, bool $verified = false, bool $active = true): Employer
     {
         $user = User::create([

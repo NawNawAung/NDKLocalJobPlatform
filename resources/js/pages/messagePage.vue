@@ -48,6 +48,12 @@ function messagePreview(message) {
     return message.body || (message.attachments?.length ? 'Shared an attachment' : 'Message');
 }
 
+function jobTitleSummary(conversation) {
+    const titles = conversation.job_titles ?? [];
+    if (titles.length <= 1) return titles[0] ?? '';
+    return `${titles.length} related jobs`;
+}
+
 async function loadConversations({ preserveSelection = true } = {}) {
     if (!authenticated) return;
     try {
@@ -266,6 +272,7 @@ onUnmounted(() => {
                         <span class="min-w-0 flex-1">
                             <span class="flex items-center justify-between gap-2"><span class="truncate text-sm font-semibold text-slate-900">{{ conversation.other_participant?.name ?? 'Conversation' }}</span><time class="shrink-0 text-xs text-slate-400">{{ formatTime(conversation.updated_at) }}</time></span>
                             <span class="mt-1 flex items-center justify-between gap-2"><span class="truncate text-xs text-slate-500">{{ messagePreview(conversation.last_message) }}</span><span v-if="conversation.unread_count" class="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-blue-700 px-1.5 text-[11px] font-bold text-white">{{ conversation.unread_count }}</span></span>
+                            <span v-if="conversation.job_titles?.length" class="mt-1 block truncate text-[11px] font-medium text-blue-700" :title="conversation.job_titles.join(', ')">{{ jobTitleSummary(conversation) }}</span>
                         </span>
                     </button>
                 </div>
@@ -278,6 +285,9 @@ onUnmounted(() => {
                     <div class="min-w-0 flex-1">
                         <h2 class="truncate font-bold text-slate-900">{{ recipientName }}</h2>
                         <p class="truncate text-xs text-slate-500">{{ recipientLabel }}</p>
+                        <div v-if="selectedConversation.applications?.length" class="mt-1 flex flex-wrap gap-1">
+                            <span v-for="application in selectedConversation.applications" :key="application.id" class="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-800">{{ application.job_title || 'Job listing unavailable' }}</span>
+                        </div>
                     </div>
                     <span class="hidden rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 sm:inline-flex">Private conversation</span>
                 </header>

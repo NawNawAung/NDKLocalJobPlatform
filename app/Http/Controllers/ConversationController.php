@@ -29,7 +29,8 @@ class ConversationController extends Controller
             ->with([
                 'participants:id,name,role',
                 'participants.employer:id,user_id,company_name',
-                'application.job:id,title',
+                'applications:id,job_id',
+                'applications.job:id,title',
                 'latestMessage.sender:id,name,role',
                 'latestMessage.sender.employer:id,user_id,company_name',
                 'latestMessage.attachments',
@@ -42,7 +43,7 @@ class ConversationController extends Controller
                 $conversations->whereHas('participants', fn ($participants) => $participants
                     ->where('users.name', 'like', "%{$search}%")
                     ->orWhereHas('employer', fn ($employers) => $employers->where('company_name', 'like', "%{$search}%")))
-                    ->orWhereHas('application.job', fn ($jobs) => $jobs->where('title', 'like', "%{$search}%"));
+                    ->orWhereHas('applications.job', fn ($jobs) => $jobs->where('title', 'like', "%{$search}%"));
             }))
             ->orderByDesc('updated_at')
             ->limit(100)
@@ -62,21 +63,14 @@ class ConversationController extends Controller
         abort_unless($candidate && $employer, 404);
         abort_unless(in_array($request->user()->id, [$candidate->id, $employer->id], true), 403);
 
-        $conversation = DB::transaction(function () use ($application, $request, $candidate, $employer) {
-            $conversation = Conversation::firstOrCreate(
-                ['application_id' => $application->id],
-                ['created_by' => $request->user()->id],
-            );
-            $conversation->participants()->syncWithoutDetaching([$candidate->id, $employer->id]);
-
-            return $conversation;
-        });
+        $conversation = Conversation::forApplication($application, $candidate, $employer, $request->user());
 
         return response()->json(['conversation' => $this->conversationData(
             $conversation->load([
                 'participants:id,name,role',
                 'participants.employer:id,user_id,company_name',
-                'application.job:id,title',
+                'applications:id,job_id',
+                'applications.job:id,title',
                 'latestMessage.sender:id,name,role',
                 'latestMessage.sender.employer:id,user_id,company_name',
             ]),
@@ -188,13 +182,15 @@ class ConversationController extends Controller
     private function conversationData(Conversation $conversation, User $viewer): array
     {
         $latest = $conversation->latestMessage;
-        $job = $conversation->application?->job;
         $otherParticipant = $conversation->participants->firstWhere('id', '!=', $viewer->id);
 
         return [
             'id' => $conversation->id,
-            'application_id' => $conversation->application_id,
-            'job_title' => $job?->title,
+            'applications' => $conversation->applications->map(fn (Application $application) => [
+                'id' => $application->id,
+                'job_title' => $application->job?->title,
+            ])->values(),
+            'job_titles' => $conversation->applications->map(fn (Application $application) => $application->job?->title)->filter()->values(),
             'participants' => $conversation->participants->map(fn (User $participant) => [
                 'id' => $participant->id,
                 'name' => $this->displayName($participant),

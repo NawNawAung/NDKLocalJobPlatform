@@ -36,7 +36,7 @@ class JobSearchController extends Controller
             'jobCategory:id,name,slug',
             'employer' => fn ($query) => $query->with('user:id,name')->withCount(['reviews as approved_reviews_count' => fn ($reviews) => $reviews->where('status', 'approved')])->withAvg(['reviews as approved_reviews_avg_rating' => fn ($reviews) => $reviews->where('status', 'approved')], 'rating'),
         ])
-            ->when($employer, fn (Builder $query) => $query->where('employer_id', '!=', $employer->id))
+            ->when($employer && ! ($filters['featured'] ?? false), fn (Builder $query) => $query->where('employer_id', '!=', $employer->id))
             ->with(['employer.user', 'township.region', 'promotions' => fn ($query) => $query->whereIn('status', ['active', 'scheduled'])->where('starts_at', '<=', now())->where('ends_at', '>', now())])
             ->withCount(['promotions as active_featured_promotions_count' => fn ($query) => $query->where('promotion_type', 'featured')->where('status', 'active')->where('starts_at', '<=', now())->where('ends_at', '>', now())])
             ->when(($filters['featured'] ?? false), fn (Builder $query) => $query->whereHas('promotions', fn (Builder $promotion) => $promotion->where('promotion_type', 'featured')->where('status', 'active')->where('starts_at', '<=', now())->where('ends_at', '>', now())))

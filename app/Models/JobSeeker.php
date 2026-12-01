@@ -132,11 +132,7 @@ class JobSeeker extends Model
         $employerUser = $job->employer?->user;
 
         if ($employerUser) {
-            $conversation = Conversation::firstOrCreate(
-                ['application_id' => $application->id],
-                ['created_by' => $this->user_id],
-            );
-            $conversation->participants()->syncWithoutDetaching([$this->user_id, $employerUser->id]);
+            Conversation::forApplication($application, $this->user, $employerUser, $this->user);
         }
 
         return $application;
