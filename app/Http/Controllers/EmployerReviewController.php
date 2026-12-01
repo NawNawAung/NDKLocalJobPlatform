@@ -13,8 +13,6 @@ use Illuminate\Validation\ValidationException;
 
 class EmployerReviewController extends Controller
 {
-    private const REVIEWABLE_APPLICATION_STATUSES = ['shortlisted', 'interview', 'offered', 'hired', 'rejected'];
-
     public function store(Request $request, Application $application): JsonResponse
     {
         $user = $request->user();
@@ -25,14 +23,14 @@ class EmployerReviewController extends Controller
         $employer = $application->job?->employer;
         abort_unless($employer, 404);
         abort_if($employer->user_id === $user->id, 403, 'An employer cannot review its own account.');
-        abort_unless(in_array($application->status, self::REVIEWABLE_APPLICATION_STATUSES, true), 422, 'A review is available after an application reaches shortlist, interview, offer, hire, or rejection.');
+        abort_unless(in_array($application->status, Application::STATUSES, true), 422, 'An employer review requires an application for one of the employer’s jobs.');
 
         $data = $request->validate(['rating' => ['required', 'integer', 'between:1,5'], 'title' => ['nullable', 'string', 'max:160'], 'review' => ['required', 'string', 'min:20', 'max:3000']]);
         try {
             $review = DB::transaction(function () use ($employer, $user, $application, $data) {
                 Employer::whereKey($employer->id)->lockForUpdate()->firstOrFail();
                 $currentApplication = Application::query()->whereKey($application->id)->lockForUpdate()->firstOrFail();
-                abort_unless($currentApplication->job_seeker_id === $user->jobSeeker->id && in_array($currentApplication->status, self::REVIEWABLE_APPLICATION_STATUSES, true), 422, 'This application is no longer eligible for an employer review.');
+                abort_unless($currentApplication->job_seeker_id === $user->jobSeeker->id && in_array($currentApplication->status, Application::STATUSES, true), 422, 'This application is no longer eligible for an employer review.');
                 if (EmployerReview::where('employer_id', $employer->id)->where('job_seeker_id', $user->jobSeeker->id)->exists()) {
                     throw ValidationException::withMessages(['review' => 'A review has already been submitted for this employer.']);
                 }
@@ -52,7 +50,7 @@ class EmployerReviewController extends Controller
             throw $exception;
         }
 
-        return response()->json(['message' => 'Review submitted. It will appear publicly after moderation.', 'review_id' => $review->id, 'status' => $review->status], 201);
+        return response()->json(['message' => 'Your review was sent to administrators for moderation.', 'review_id' => $review->id, 'status' => $review->status], 201);
     }
 
     public function publicForEmployer(Employer $employer): JsonResponse

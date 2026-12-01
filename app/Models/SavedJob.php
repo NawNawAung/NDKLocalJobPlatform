@@ -36,6 +36,10 @@ class SavedJob extends Model
 
     public static function viewSavedJobs(JobSeeker $jobSeeker)
     {
-        return $jobSeeker->savedJobs()->with('job')->latest('saved_at')->get();
+        return $jobSeeker->savedJobs()->with([
+            'job.employer.user',
+            'job.township.region',
+            'job.applications' => fn ($query) => $query->where('job_seeker_id', $jobSeeker->id),
+        ])->latest('saved_at')->get();
     }
 }

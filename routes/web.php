@@ -23,6 +23,7 @@ Route::get('/jobs', [AuthController::class, 'searchPage'])->name('jobs.page');
 Route::get('/companies', [AuthController::class, 'companiesPage'])->name('companies.page');
 Route::get('/companies/{employer}', [AuthController::class, 'companyProfilePage'])->whereNumber('employer')->name('companies.show');
 Route::get('/profile', [AuthController::class, 'profilePage'])->name('profile.page');
+Route::get('/profile/saved-jobs', [AuthController::class, 'savedJobsPage'])->middleware(['auth', 'active.account'])->name('profile.saved-jobs');
 Route::get('/profile/preview', [AuthController::class, 'profilePreviewPage'])->middleware(['auth', 'active.account'])->name('profile.preview');
 Route::get('/employer/talent/{jobSeekerId}', [AuthController::class, 'talentProfilePage'])->whereNumber('jobSeekerId')->middleware(['auth', 'active.account'])->name('employer.talent.profile');
 Route::get('/api/jobs/search', [JobSearchController::class, 'index'])->name('jobs.search');
@@ -103,6 +104,7 @@ Route::middleware(['auth', 'active.account'])->prefix('api')->group(function () 
     Route::post('/applications/{application}/employer-review', [EmployerReviewController::class, 'store'])->middleware('throttle:5,1')->name('employer-reviews.store');
     Route::post('/jobs/{jobId}/save', [JobApplicationController::class, 'save'])->whereNumber('jobId')->name('jobs.save');
     Route::delete('/jobs/{jobId}/save', [JobApplicationController::class, 'unsave'])->whereNumber('jobId')->name('jobs.unsave');
+    Route::get('/job-seeker/saved-jobs', [JobApplicationController::class, 'savedJobs'])->name('job-seeker.saved-jobs');
     Route::get('/employer/dashboard', [EmployerWorkspaceController::class, 'dashboard'])->name('employer.dashboard');
     Route::patch('/employer/profile', [EmployerWorkspaceController::class, 'updateProfile'])->name('employer.profile.update');
     Route::post('/employer/verification', [EmployerWorkspaceController::class, 'requestVerification'])->middleware('throttle:5,1')->name('employer.verification.request');

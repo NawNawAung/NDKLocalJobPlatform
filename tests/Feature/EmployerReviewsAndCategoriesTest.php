@@ -38,23 +38,36 @@ class EmployerReviewsAndCategoriesTest extends TestCase
     public function test_eligible_job_seeker_can_submit_one_review_and_admin_can_moderate_it(): void
     {
         $records = $this->reviewableApplication();
-        $this->actingAs($records['seekerUser'])->postJson("/api/applications/{$records['application']->id}/employer-review", ['rating' => 5, 'title' => 'Good process', 'review' => 'The recruitment process was clear and respectful.'])->assertCreated();
+        $records['application']->update(['status' => 'submitted']);
+        $this->actingAs($records['seekerUser'])->getJson("/api/jobs/{$records['job']->id}")
+            ->assertOk()
+            ->assertJsonPath('application_id', $records['application']->id)
+            ->assertJsonPath('has_applied', true)
+            ->assertJsonPath('employer_review_status', null);
+        $this->actingAs($records['seekerUser'])->postJson("/api/applications/{$records['application']->id}/employer-review", ['rating' => 5, 'title' => 'Good process', 'review' => 'The recruitment process was clear and respectful.'])
+            ->assertCreated()
+            ->assertJsonPath('status', 'pending')
+            ->assertJsonPath('message', 'Your review was sent to administrators for moderation.');
+        $this->assertDatabaseHas('employer_reviews', ['application_id' => $records['application']->id, 'status' => 'pending']);
         $this->actingAs($records['seekerUser'])->postJson("/api/applications/{$records['application']->id}/employer-review", ['rating' => 4, 'review' => 'A duplicate review should be prevented.'])->assertUnprocessable();
         $review = EmployerReview::firstOrFail();
+        $this->actingAs($records['seekerUser'])->getJson("/api/jobs/{$records['job']->id}")
+            ->assertOk()
+            ->assertJsonPath('employer_review_status', 'pending');
         $admin = $this->account('Platform Admin', 'admin');
         $this->actingAs($admin)->patchJson("/api/admin/employer-reviews/{$review->id}", ['decision' => 'approve'])->assertOk();
         $this->getJson("/api/employers/{$records['employer']->id}/reviews")->assertOk()->assertJsonPath('average_rating', 5)->assertJsonPath('review_count', 1);
         $this->assertDatabaseHas('admin_audit_logs', ['administrator_id' => $admin->id, 'action' => 'employer_review.approve']);
     }
 
-    public function test_review_requires_owned_eligible_application_and_role_and_cannot_review_self(): void
+    public function test_review_requires_owned_application_and_role_and_cannot_review_self(): void
     {
         $records = $this->reviewableApplication();
         $otherSeeker = $this->account('Other Seeker', 'job_seeker');
         JobSeeker::create(['user_id' => $otherSeeker->id, 'status' => true]);
         $this->actingAs($otherSeeker)->postJson("/api/applications/{$records['application']->id}/employer-review", ['rating' => 5, 'review' => 'This account does not own the application.'])->assertNotFound();
         $records['application']->update(['status' => 'submitted']);
-        $this->actingAs($records['seekerUser'])->postJson("/api/applications/{$records['application']->id}/employer-review", ['rating' => 5, 'review' => 'This application has not yet been reviewed.'])->assertUnprocessable();
+        $this->actingAs($records['seekerUser'])->postJson("/api/applications/{$records['application']->id}/employer-review", ['rating' => 5, 'review' => 'A job seeker can review after applying for a role.'])->assertCreated();
         $this->actingAs($records['employerUser'])->postJson("/api/applications/{$records['application']->id}/employer-review", ['rating' => 5, 'review' => 'The employer cannot review their own employer account.'])->assertForbidden();
     }
 

@@ -212,7 +212,7 @@ const completenessItems = computed(() => [
 ]);
 const completeness = computed(() => completenessItems.value.reduce((total, item) => total + (item.done ? item.points : 0), 0));
 const incompleteItems = computed(() => completenessItems.value.filter((item) => !item.done));
-const employerReviewStatuses = ['shortlisted', 'interview', 'offered', 'hired', 'rejected'];
+const employerReviewStatuses = ['submitted', 'reviewing', 'shortlisted', 'interview', 'offered', 'hired', 'rejected', 'withdrawn'];
 const reviewDrafts = reactive({});
 const reviewOpenId = ref(null);
 const reviewSavingId = ref(null);
@@ -458,7 +458,11 @@ async function submitEmployerReview(application) {
                     </div>
                     <div class="mt-6 grid gap-3 border-t border-slate-100 pt-5 sm:grid-cols-3">
                         <div class="rounded-xl bg-slate-50 p-4"><p class="text-xs font-medium uppercase tracking-wide text-slate-500">Applications</p><p class="mt-1 text-xl font-bold text-slate-900">{{ profile.applications_count ?? 0 }}</p></div>
-                        <div class="rounded-xl bg-slate-50 p-4"><p class="text-xs font-medium uppercase tracking-wide text-slate-500">Saved jobs</p><p class="mt-1 text-xl font-bold text-slate-900">{{ profile.saved_jobs_count ?? 0 }}</p></div>
+                        <a href="/profile/saved-jobs" target="_blank" rel="noopener noreferrer" class="group rounded-xl bg-slate-50 p-4 text-left transition hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" :aria-label="`${profile.saved_jobs_count ?? 0} ${$t('Saved jobs')}. ${$t('View saved jobs')}`">
+                            <span class="block text-xs font-medium uppercase tracking-wide text-slate-500">{{ $t('Saved jobs') }}</span>
+                            <span class="mt-1 block text-xl font-bold text-slate-900">{{ profile.saved_jobs_count ?? 0 }}</span>
+                            <span class="mt-1 block text-xs font-semibold text-blue-800 group-hover:underline">{{ $t('View saved jobs') }}</span>
+                        </a>
                         <div class="rounded-xl bg-slate-50 p-4"><p class="text-xs font-medium uppercase tracking-wide text-slate-500">Experience</p><p class="mt-1 text-xl font-bold text-slate-900">{{ draft.years_experience || '—' }}<span v-if="draft.years_experience !== ''" class="ml-1 text-sm font-medium">{{ Number(draft.years_experience) === 1 ? 'year' : 'years' }}</span></p></div>
                     </div>
                 </section>

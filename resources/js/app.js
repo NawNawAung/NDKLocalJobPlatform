@@ -1,11 +1,11 @@
 import './bootstrap';
-import { computed, createApp, h, ref, watch } from 'vue';
+import { computed, createApp, defineAsyncComponent, h, ref, watch } from 'vue';
 import Home from './pages/home.vue';
-import JobDetails from './pages/jobDetails.vue';
 import JobSearch from './pages/jobSearch.vue';
 import PostJob from './pages/postJob.vue';
 import CandidatePipeline from './pages/candidatePipeline.vue';
 import JobSeekerProfile from './pages/jobSeekerProfile.vue';
+import SavedJobs from './pages/SavedJobs.vue';
 import EmployerDashboard from './pages/employerDashboard.vue';
 import InsightPage from './pages/insightPage.vue';
 import MessagePage from './pages/messagePage.vue';
@@ -27,6 +27,8 @@ import SiteHeader from './components/SiteHeader.vue';
 import SiteFooter from './components/SiteFooter.vue';
 import { t } from './i18n.js';
 import { authPromptState, requestAuthentication } from './authPrompt.js';
+
+const JobDetails = defineAsyncComponent(() => import('./pages/jobDetails.vue'));
 
 const pages = {
     '#details': JobDetails,
@@ -60,6 +62,7 @@ const app = createApp({
             if (authBootstrap.authPage === 'forgot-password') return ForgotPasswordPage;
             if (authBootstrap.authPage === 'reset-password') return ResetPasswordPage;
             if (authBootstrap.page === 'profile') return JobSeekerProfile;
+            if (authBootstrap.page === 'saved-jobs') return SavedJobs;
             if (authBootstrap.page === 'companies') return CompanyDirectory;
             if (authBootstrap.page === 'company-profile') return CompanyProfile;
             if (authBootstrap.page === 'talent-profile') return TalentProfile;

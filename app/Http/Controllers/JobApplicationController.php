@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Job;
 use App\Models\Notification;
+use App\Models\SavedJob;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,6 +28,9 @@ class JobApplicationController extends Controller
         $seeker = $request->user()?->role === 'job_seeker' ? $request->user()->jobSeeker : null;
         $application = $seeker?->applications()->where('job_id', $job->id)->first();
         $saved = $seeker?->savedJobs()->where('job_id', $job->id)->exists() ?? false;
+        $employerReviewStatus = $seeker?->employerReviews()
+            ->where('employer_id', $job->employer_id)
+            ->value('status');
 
         return response()->json([
             'job' => [
@@ -68,7 +72,9 @@ class JobApplicationController extends Controller
                 && $job->employer?->user_id === $request->user()->id,
             'can_apply' => $seeker?->status === true,
             'has_applied' => $application !== null,
+            'application_id' => $application?->id,
             'application_status' => $application?->status,
+            'employer_review_status' => $employerReviewStatus,
             'saved' => $saved,
             'profile_active' => $seeker?->status === true,
             'has_resume' => filled($seeker?->cv_path),
@@ -144,5 +150,44 @@ class JobApplicationController extends Controller
         $seeker->savedJobs()->where('job_id', $jobId)->delete();
 
         return response()->json(['saved' => false]);
+    }
+
+    public function savedJobs(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->role === 'job_seeker', 403, 'Only job seekers can view saved jobs.');
+        $seeker = $request->user()->jobSeeker;
+        abort_unless($seeker, 403);
+
+        $savedJobs = SavedJob::viewSavedJobs($seeker);
+        $availableJobIds = Job::published()
+            ->whereKey($savedJobs->pluck('job_id'))
+            ->pluck('id')
+            ->flip();
+
+        return response()->json([
+            'saved_jobs' => $savedJobs->map(function (SavedJob $savedJob) use ($availableJobIds) {
+                $job = $savedJob->job;
+
+                return [
+                    'job_id' => $savedJob->job_id,
+                    'saved_at' => $savedJob->saved_at?->toIso8601String(),
+                    'available' => $availableJobIds->has($savedJob->job_id),
+                    'job' => $job ? [
+                        'id' => $job->id,
+                        'title' => $job->title,
+                        'company_name' => $job->employer?->company_name,
+                        'status' => $job->status,
+                        'application_status' => $job->applications->first()?->status,
+                        'location' => $job->township
+                            ? collect([$job->township->name, $job->township->region?->name])->filter()->join(', ')
+                            : $job->location,
+                        'employment_type' => $job->employment_type,
+                        'salary_min' => $job->salary_min,
+                        'salary_max' => $job->salary_max,
+                        'salary_currency' => $job->salary_currency,
+                    ] : null,
+                ];
+            })->values(),
+        ]);
     }
 }
