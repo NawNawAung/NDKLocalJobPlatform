@@ -13,9 +13,4 @@ class Region extends Model
     {
         return $this->hasMany(Township::class);
     }
-
-    public function featuredCities(): HasMany
-    {
-        return $this->hasMany(FeaturedCity::class);
-    }
 }

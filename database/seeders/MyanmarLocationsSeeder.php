@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\FeaturedCity;
 use App\Models\Region;
 use App\Models\Township;
 use Illuminate\Database\Seeder;
@@ -71,26 +70,6 @@ class MyanmarLocationsSeeder extends Seeder
                     ['is_featured' => true],
                 );
             }
-        }
-
-        $cities = [
-            ['Yangon', 'Yangon', 'Commercial capital and main job hub'],
-            ['Mandalay', 'Mandalay', 'Northern commercial hub'],
-            ['Naypyidaw', 'Nay Pyi Taw', 'Administrative capital'],
-            ['Taunggyi', 'Shan', 'Capital of Shan State'],
-            ['Mawlamyine', 'Mon', 'Southern economic hub'],
-            ['Pathein', 'Ayeyarwady', 'Regional commercial center'],
-            ['Monywa', 'Sagaing', 'Industrial and trade center'],
-            ['Pyin Oo Lwin', 'Mandalay', 'Agriculture and tourism hub'],
-            ['Myeik', 'Tanintharyi', 'Coastal trade and seafood center'],
-            ['Sittwe', 'Rakhine', 'Regional administrative center'],
-        ];
-
-        foreach ($cities as $index => [$name, $regionName, $highlight]) {
-            FeaturedCity::updateOrCreate(
-                ['region_id' => $byName[$regionName]->id, 'name' => $name],
-                ['highlight' => $highlight, 'sort_order' => $index + 1],
-            );
         }
     }
 }
