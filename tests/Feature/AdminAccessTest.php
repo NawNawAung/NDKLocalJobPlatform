@@ -23,7 +23,7 @@ class AdminAccessTest extends TestCase
     {
         $admin = User::create(['name' => 'Platform Admin', 'email' => 'admin@example.test', 'password' => 'password123', 'role' => 'admin', 'status' => true]);
 
-        $this->actingAs($admin)->getJson('/api/admin/dashboard')->assertOk()->assertJsonStructure(['stats' => ['users', 'job_seekers', 'employers', 'active_jobs', 'pending_jobs', 'applications', 'pending_verifications', 'open_reports'], 'recent_activity']);
+        $this->actingAs($admin)->getJson('/api/admin/dashboard')->assertOk()->assertJsonStructure(['stats' => ['users', 'job_seekers', 'employers', 'active_jobs', 'draft_jobs', 'applications', 'pending_verifications', 'open_reports'], 'recent_activity']);
         $this->actingAs($admin)->getJson('/api/admin/users')->assertOk()->assertJsonStructure(['users' => ['data']]);
     }
 
@@ -77,13 +77,15 @@ class AdminAccessTest extends TestCase
         $admin = User::create(['name' => 'Platform Admin', 'email' => 'admin-review@example.test', 'password' => 'password123', 'role' => 'admin', 'status' => true]);
         $employerUser = User::create(['name' => 'Company Contact', 'email' => 'company@example.test', 'password' => 'password123', 'role' => 'employer', 'status' => true]);
         $employer = Employer::create(['user_id' => $employerUser->id, 'company_name' => 'Example Co', 'verification_status' => 'pending']);
-        $job = Job::create(['employer_id' => $employer->id, 'title' => 'Support Engineer', 'description' => 'Provide technical support.', 'location' => 'Yangon', 'category' => 'Technology', 'employment_type' => 'full_time', 'status' => 'draft']);
+        $job = Job::create(['employer_id' => $employer->id, 'title' => 'Support Engineer', 'description' => 'Provide technical support.', 'location' => 'Yangon', 'category' => 'Technology', 'employment_type' => 'full_time', 'status' => 'published']);
 
         $this->actingAs($admin)->patchJson("/api/admin/employers/{$employer->id}/verification", ['decision' => 'approve'])->assertOk();
-        $this->actingAs($admin)->patchJson("/api/admin/jobs/{$job->id}/moderation", ['status' => 'published'])->assertOk();
+        $this->actingAs($admin)->patchJson("/api/admin/jobs/{$job->id}/moderation", ['status' => 'paused'])->assertOk();
+        $this->actingAs($admin)->patchJson("/api/admin/jobs/{$job->id}/moderation", ['status' => 'published'])->assertStatus(422);
+        $this->actingAs($admin)->patchJson("/api/admin/jobs/{$job->id}/moderation", ['status' => 'closed'])->assertOk();
 
         $this->assertDatabaseHas('employers', ['id' => $employer->id, 'is_verified' => true, 'verification_status' => 'verified']);
-        $this->assertDatabaseHas('job_listings', ['id' => $job->id, 'status' => 'published']);
+        $this->assertDatabaseHas('job_listings', ['id' => $job->id, 'status' => 'closed']);
         $this->actingAs($admin)->getJson('/api/admin/employers?verification_status=verified')
             ->assertOk()
             ->assertJsonPath('employers.data.0.verification_status', 'verified');

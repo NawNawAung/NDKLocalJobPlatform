@@ -11,6 +11,8 @@ import InsightPage from './pages/insightPage.vue';
 import MessagePage from './pages/messagePage.vue';
 import LoginPage from './pages/login.vue';
 import RegisterPage from './pages/register.vue';
+import ForgotPasswordPage from './pages/forgotPassword.vue';
+import ResetPasswordPage from './pages/resetPassword.vue';
 import BillingCenter from './pages/BillingCenter.vue';
 import AdminBilling from './pages/AdminBilling.vue';
 import TalentSearch from './pages/TalentSearch.vue';
@@ -44,7 +46,7 @@ const pages = {
 const currentHash = ref(window.location.hash);
 const currentRouteHash = computed(() => currentHash.value.split('?')[0]);
 const authBootstrap = window.__AUTH_BOOTSTRAP__ ?? {};
-const showSiteChrome = !['login', 'register'].includes(authBootstrap.authPage);
+const showSiteChrome = !['login', 'register', 'forgot-password', 'reset-password'].includes(authBootstrap.authPage);
 window.axios.defaults.headers.common['X-CSRF-TOKEN'] = authBootstrap.csrfToken ?? '';
 window.addEventListener('hashchange', () => {
     currentHash.value = window.location.hash;
@@ -55,6 +57,8 @@ const app = createApp({
         const currentPage = computed(() => {
             if (authBootstrap.authPage === 'login') return LoginPage;
             if (authBootstrap.authPage === 'register') return RegisterPage;
+            if (authBootstrap.authPage === 'forgot-password') return ForgotPasswordPage;
+            if (authBootstrap.authPage === 'reset-password') return ResetPasswordPage;
             if (authBootstrap.page === 'profile') return JobSeekerProfile;
             if (authBootstrap.page === 'companies') return CompanyDirectory;
             if (authBootstrap.page === 'company-profile') return CompanyProfile;

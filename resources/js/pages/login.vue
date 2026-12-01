@@ -30,6 +30,7 @@ function errorFor(field) {
                 </a>
                 <h2 class="mt-2 text-3xl font-bold tracking-tight text-[var(--brand-ink)]">{{ bootstrap.adminLogin ? $t('Administrator sign in') : $t('Sign in to your account') }}</h2>
                 <p class="mt-2 text-sm text-slate-600">{{ bootstrap.adminLogin ? $t('Use an administrator account provisioned by a platform operator.') : $t('Enter the email and password associated with your account.') }}</p>
+                <p v-if="bootstrap.status" class="mt-4 rounded-lg bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800" role="status">{{ $t(bootstrap.status) }}</p>
 
                 <form :action="bootstrap.adminLogin ? '/admin/login' : '/login'" method="post" novalidate class="mt-8 space-y-5">
                     <input type="hidden" name="_token" :value="bootstrap.csrfToken">
@@ -46,6 +47,7 @@ function errorFor(field) {
                         <p v-if="errorFor('password')" class="mt-1.5 text-sm text-red-700" role="alert">{{ $t(errorFor('password')) }}</p>
                     </div>
 
+                    <div class="-mt-2 text-right"><a href="/forgot-password" class="text-sm font-semibold text-[var(--brand-primary)] hover:underline">{{ $t('Forgot password?') }}</a></div>
                     <button type="submit" class="w-full rounded-lg bg-[var(--brand-primary)] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)] focus:outline-none focus:ring-4 focus:ring-blue-200">{{ $t('Sign in') }}</button>
                 </form>
 

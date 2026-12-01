@@ -6,12 +6,15 @@ use App\Models\Employer;
 use App\Models\Region;
 use App\Models\Skill;
 use App\Models\User;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -69,6 +72,58 @@ class AuthController extends Controller
         $this->rememberSafeIntendedUrl($request);
 
         return $this->appView('login');
+    }
+
+    public function showForgotPassword(): View
+    {
+        return $this->appView('forgot-password');
+    }
+
+    public function sendPasswordResetLink(Request $request): RedirectResponse
+    {
+        $attributes = $request->validate(['email' => ['required', 'email', 'max:255']]);
+        $status = Password::sendResetLink($attributes);
+
+        if (in_array($status, [Password::RESET_LINK_SENT, Password::INVALID_USER, Password::RESET_THROTTLED], true)) {
+            return redirect()->route('password.request')
+                ->with('status', 'If an account exists for that email, password reset instructions will be sent.');
+        }
+
+        return back()->withErrors(['email' => 'The password reset email could not be sent.'])->onlyInput('email');
+    }
+
+    public function showResetPassword(string $token): View
+    {
+        return $this->appView('reset-password');
+    }
+
+    public function resetPassword(Request $request): RedirectResponse
+    {
+        $attributes = $request->validate([
+            'token' => ['required', 'string'],
+            'email' => ['required', 'email', 'max:255'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $status = Password::reset($attributes, function (User $user, string $password): void {
+            $user->forceFill([
+                'password' => $password,
+                'remember_token' => Str::random(60),
+            ])->save();
+
+            event(new PasswordReset($user));
+        });
+
+        if ($status === Password::PASSWORD_RESET) {
+            return redirect()->route('login')->with('status', 'Your password has been reset. You can now sign in.');
+        }
+
+        return redirect()->route('password.reset', [
+            'token' => $attributes['token'],
+            'email' => $attributes['email'],
+        ])->withErrors([
+            'token' => 'This password reset link is invalid or has expired.',
+        ])->withInput(['email' => $attributes['email']]);
     }
 
     public function showAdminLogin(Request $request): View
@@ -469,6 +524,8 @@ class AuthController extends Controller
             'companyId' => $companyId,
             'jobSeekerId' => $jobSeekerId,
             'adminLogin' => $adminLogin,
+            'resetToken' => request()->route('token'),
+            'resetEmail' => request()->query('email'),
             'registrationRole' => $authPage === 'register' && in_array(request()->query('role'), ['job_seeker', 'employer'], true)
                 ? request()->query('role')
                 : null,

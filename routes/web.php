@@ -38,6 +38,10 @@ Route::get('/api/employers/{employer}/reviews', [EmployerReviewController::class
 
 Route::get('/login', [AuthController::class, 'showLogin'])->middleware('guest')->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('guest')->name('login.store');
+Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->middleware('guest')->name('password.request');
+Route::post('/forgot-password', [AuthController::class, 'sendPasswordResetLink'])->middleware(['guest', 'throttle:5,1'])->name('password.email');
+Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])->middleware('guest')->name('password.reset');
+Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware(['guest', 'throttle:5,1'])->name('password.update');
 Route::get('/admin/login', [AuthController::class, 'showAdminLogin'])->middleware('guest')->name('admin.login');
 Route::post('/admin/login', [AuthController::class, 'loginAdmin'])->middleware(['guest', 'throttle:5,1'])->name('admin.login.store');
 Route::get('/admin', [AuthController::class, 'adminPage'])->middleware(['auth', 'active.account', 'admin'])->name('admin.home');

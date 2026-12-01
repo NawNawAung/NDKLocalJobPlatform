@@ -43,7 +43,7 @@ class AdminController extends Controller
             'stats' => [
                 'users' => User::count(), 'job_seekers' => User::where('role', 'job_seeker')->count(),
                 'employers' => Employer::count(), 'active_jobs' => Job::published()->count(),
-                'pending_jobs' => Job::whereIn('status', ['draft'])->count(), 'applications' => Application::count(),
+                'draft_jobs' => Job::where('status', 'draft')->count(), 'applications' => Application::count(),
                 'pending_verifications' => Employer::where('verification_status', 'pending')->count(),
                 'open_reports' => ContentReport::where('status', 'open')->count(),
             ],
@@ -151,10 +151,7 @@ class AdminController extends Controller
     public function moderateJob(Request $request, Job $job): JsonResponse
     {
         $admin = $this->authorizeAdmin($request);
-        $data = $request->validate(['status' => ['required', Rule::in(['draft', 'published', 'paused', 'closed'])]]);
-        if ($data['status'] === 'published' && $job->application_deadline?->isBefore(today())) {
-            abort(422, 'An expired job cannot be published. Update its expiry date first.');
-        }
+        $data = $request->validate(['status' => ['required', Rule::in(['paused', 'closed'])]]);
         $before = ['status' => $job->status];
         DB::transaction(function () use ($request, $admin, $job, $data, $before) {
             $job->update(['status' => $data['status']]);
